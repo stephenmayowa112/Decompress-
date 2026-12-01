@@ -22,7 +22,7 @@ const VENUE_PHOTO_GLASSHOUSE_PAVILION = '/assets/images/venues/glasshouse-pavili
 export const SEED_SITE_SETTINGS: SiteSettings = {
   supportEmail: 'support@decompress.ng',
   supportPhone: '+234 815 167 9375',
-  supportHours: 'Monday – Saturday, 9:00 AM – 8:00 PM WAT',
+  supportHours: 'Monday – Saturday, 8:00 AM – 10:00 PM WAT',
   guestPaymentMode: 'guest_checkout',
   walletEnabled: true,
   defaultCurrency: 'NGN',

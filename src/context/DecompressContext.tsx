@@ -847,6 +847,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
               local.siteSettings.supportPhone === '+234 800 332 6677'
                 ? SEED_SITE_SETTINGS.supportPhone
                 : local.siteSettings.supportPhone,
+            supportHours:
+              local.siteSettings.supportHours === 'Monday – Saturday, 9:00 AM – 8:00 PM WAT'
+                ? SEED_SITE_SETTINGS.supportHours
+                : local.siteSettings.supportHours,
           });
         }
       }
