@@ -16,10 +16,6 @@ import {
   Sparkles,
   ArrowRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
 } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
@@ -92,7 +88,6 @@ export function HomeClient() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [slideIndex, setSlideIndex] = useState(0);
-  const [isSlideshowPaused, setIsSlideshowPaused] = useState(false);
 
   const heroSlides = useMemo(() => buildHeroSlides(venues), [venues]);
   const slideCount = heroSlides.length;
@@ -107,12 +102,12 @@ export function HomeClient() {
   }, []);
 
   useEffect(() => {
-    if (isSlideshowPaused || slideCount <= 1) return;
+    if (slideCount <= 1) return;
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % slideCount);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [isSlideshowPaused, slideCount]);
+  }, [slideCount]);
 
   const previewVenues = useMemo(() => {
     const trimmed = searchQuery.trim();
@@ -148,7 +143,7 @@ export function HomeClient() {
   return (
     <div className="overflow-x-clip">
       {/* 1. Full-Bleed Venue Slideshow Hero Section */}
-      <section className="relative min-h-[620px] sm:min-h-[670px] lg:min-h-[720px] flex flex-col justify-between overflow-hidden bg-brand-navy">
+      <section className="relative min-h-[580px] sm:min-h-[640px] lg:min-h-[680px] flex items-center overflow-hidden bg-brand-navy">
         {/* Background Crossfading Venue Slideshow */}
         <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden bg-brand-navy">
           <AnimatePresence initial={false} mode="sync">
@@ -183,7 +178,7 @@ export function HomeClient() {
         </div>
 
         {/* Main Hero Foreground Content */}
-        <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-24 pb-10 text-center">
+        <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -296,91 +291,6 @@ export function HomeClient() {
           </motion.div>
         </div>
 
-        {/* Bottom Active Venue Caption & Interactive Slide Controls */}
-        {activeSlide && (
-          <div className="relative z-10 w-full border-t border-white/12 bg-brand-navy/45 backdrop-blur-md">
-            <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <Link
-                href={`/venues/${activeSlide.slug}`}
-                className="group flex items-center gap-3 text-left min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-white group-hover:text-[#EBC558] transition-colors truncate">
-                    {activeSlide.name}
-                  </p>
-                  <p className="text-xs text-surface-teal/85 truncate">
-                    {activeSlide.area} · {activeSlide.neighbourhood}
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[#EBC558] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
-
-              {slideCount > 1 && (
-                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  {/* Slide Progress Segments */}
-                  <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured venue slides">
-                    {heroSlides.map((slide, idx) => {
-                      const isActive = idx === activeSlideIndex;
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActive}
-                          aria-label={`Show ${slide.name}`}
-                          onClick={() => setSlideIndex(idx)}
-                          className="group py-2 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
-                        >
-                          <span
-                            className={`block h-1.5 rounded-full transition-all duration-300 ${
-                              isActive
-                                ? 'w-7 bg-[#EBC558]'
-                                : 'w-2.5 bg-white/40 group-hover:bg-white/70'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Prev / Pause / Next Controls */}
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlideIndex((prev) => (prev - 1 + slideCount) % slideCount)
-                      }
-                      aria-label="Previous venue photo"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsSlideshowPaused((prev) => !prev)}
-                      aria-label={isSlideshowPaused ? 'Play venue slideshow' : 'Pause venue slideshow'}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-                    >
-                      {isSlideshowPaused ? (
-                        <Play className="h-3.5 w-3.5" />
-                      ) : (
-                        <Pause className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSlideIndex((prev) => (prev + 1) % slideCount)}
-                      aria-label="Next venue photo"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </section>
 
       {/* Animated Minimal Concierge Journey Strip */}
