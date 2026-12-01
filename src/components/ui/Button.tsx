@@ -14,13 +14,13 @@ export type BrandButtonSize = 'lg' | 'md' | 'sm';
 
 const VARIANT_CLASSES: Record<BrandButtonVariant, string> = {
   /**
-   * Primary action: Coral fill (#FF704F), crisp white semibold label (>= 18px).
-   * Matches Decompress button guideline ("Explore Experiences", "Book Now").
+   * Primary action: Rich Golden gradient (#EBC558 -> #D8A31E -> #C28D12) with Deep Navy semibold label (#123B60).
+   * Matches the golden hero CTA across all primary actions ("Book Now", "Submit Booking Request", etc.).
    */
   primary:
-    'bg-brand-coral text-white hover:bg-brand-coral-hover active:bg-brand-coral-active shadow-[0_8px_20px_rgba(255,112,79,0.22)] hover:shadow-[0_14px_28px_rgba(255,112,79,0.32)] border-2 border-transparent',
+    'bg-gradient-to-b from-[#EBC558] via-[#D8A31E] to-[#C28D12] text-brand-navy hover:from-[#F0CD68] hover:via-[#DFAC26] hover:to-[#CA9415] active:from-[#C99517] active:to-[#B5820D] shadow-[0_8px_20px_rgba(194,141,18,0.34)] hover:shadow-[0_14px_28px_rgba(194,141,18,0.46)] border border-[#F4D97E]/70',
   /**
-   * Rich Golden action (#D8A31E gradient) with high-contrast Deep Navy label (#123B60).
+   * Rich Golden highlight action (#D8A31E gradient) with high-contrast Deep Navy label (#123B60).
    */
   highlight:
     'bg-gradient-to-b from-[#EBC558] via-[#D8A31E] to-[#C28D12] text-brand-navy hover:from-[#F0CD68] hover:via-[#DFAC26] hover:to-[#CA9415] active:from-[#C99517] active:to-[#B5820D] shadow-[0_8px_20px_rgba(194,141,18,0.34)] hover:shadow-[0_14px_28px_rgba(194,141,18,0.46)] border border-[#F4D97E]/70',
@@ -46,7 +46,7 @@ const VARIANT_CLASSES: Record<BrandButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<BrandButtonSize, string> = {
-  // Accessibility requirement: semibold labels at 18px (text-lg) or larger on coral buttons
+  // Semibold labels for crisp readability on primary and golden buttons
   lg: 'px-6 sm:px-8 py-3.5 text-lg font-semibold rounded-2xl min-h-[54px]',
   md: 'px-5 sm:px-6 py-3 text-lg font-semibold rounded-2xl min-h-[50px]',
   sm: 'px-4 sm:px-5 py-2.5 text-base font-semibold rounded-2xl min-h-[44px]',
@@ -69,7 +69,7 @@ export function BrandButton({
   children,
   ...props
 }: BrandButtonProps) {
-  // Enforce >= 18px (text-lg) on primary coral buttons for WCAG AA compliance
+  // Keep primary action labels prominent for clear visual hierarchy
   const effectiveSizeClass =
     variant === 'primary' && size === 'sm'
       ? 'px-4 sm:px-5 py-2.5 text-lg font-semibold rounded-2xl min-h-[44px]'

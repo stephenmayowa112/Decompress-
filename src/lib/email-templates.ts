@@ -119,7 +119,7 @@ export function buildTransactionalEmail(
       const ctaSection = payload.walletOnlyNotice
         ? `<p style="margin:16px 0;font-size:14px;line-height:1.6;color:#123B60;">Sign in to your Decompress account wallet to complete payment of <strong>${escapeHtml(formattedAmount)}</strong>.</p>`
         : payload.payUrl
-          ? `<p style="margin:20px 0;"><a href="${escapeHtml(payload.payUrl)}" style="display:inline-block;background:#FF704F;color:#FFFFFF;font-size:16px;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:10px;">Complete Payment (${escapeHtml(formattedAmount)})</a></p>`
+          ? `<p style="margin:20px 0;"><a href="${escapeHtml(payload.payUrl)}" style="display:inline-block;background:#D8A31E;color:#123B60;font-size:16px;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:10px;border:1px solid #F4D97E;">Complete Payment (${escapeHtml(formattedAmount)})</a></p>`
           : '';
       const bodyHtml = `
         <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Hi ${safeName},</p>
