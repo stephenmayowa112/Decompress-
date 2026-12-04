@@ -44,9 +44,15 @@ export function mapAuthErrorMessage(error: unknown): string {
 
   switch (code) {
     case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not enabled yet in Firebase Authentication. Enable "Email/Password" in the Firebase Console (Authentication → Sign-in method), or use Continue with Google.';
+      return 'This sign-in provider is not enabled yet in Firebase Authentication. Enable "Google" (and/or "Email/Password") under Firebase Console → Authentication → Sign-in method.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'www.decompresshub.com';
+      return `Google Sign-In is blocked on "${host}" because this domain is not yet allowlisted in Firebase Authentication. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
     case 'auth/email-already-in-use':
       return 'An account with this email address already exists. Please sign in instead or use Continue with Google.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using a different sign-in method. Sign in with your email and password first, then link Google from Account Settings.';
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/weak-password':
@@ -59,6 +65,8 @@ export function mapAuthErrorMessage(error: unknown): string {
       return 'Too many attempts. Please wait a few moments before trying again.';
     case 'auth/popup-closed-by-user':
       return 'Google sign-in was cancelled before completing.';
+    case 'auth/cancelled-popup-request':
+      return 'A previous Google sign-in window was still open. Please try clicking Continue with Google again.';
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
     case 'auth/credential-already-in-use':

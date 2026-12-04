@@ -32,6 +32,7 @@ export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.addScope('profile');
 googleAuthProvider.addScope('email');
+googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
 
 let connectionTested = false;
 

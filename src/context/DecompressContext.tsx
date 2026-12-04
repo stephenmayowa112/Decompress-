@@ -5,6 +5,7 @@ import {
   EmailAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
@@ -12,6 +13,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   updatePassword,
   updateProfile,
@@ -803,6 +805,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     testFirestoreConnection();
+    void getRedirectResult(auth).catch(() => undefined);
     const unsub = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       setAuthReady(true);
@@ -978,7 +981,21 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           companyName: preferredAccountType === 'corporate' ? preferredCompanyName || '' : '',
         };
       }
-      await signInWithPopup(auth, googleAuthProvider);
+      try {
+        await signInWithPopup(auth, googleAuthProvider);
+      } catch (err) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code: unknown }).code)
+            : '';
+        const isTopLevelWindow =
+          typeof window !== 'undefined' && window.self === window.top;
+        if (code === 'auth/popup-blocked' && isTopLevelWindow) {
+          await signInWithRedirect(auth, googleAuthProvider);
+          return;
+        }
+        throw err;
+      }
     },
     []
   );

@@ -198,11 +198,8 @@ export function RegisterClient() {
               </div>
             </button>
           </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
           {accountType === 'corporate' && (
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 mt-3">
               <label
                 htmlFor="register-company"
                 className="block text-xs font-semibold text-brand-navy"
@@ -224,6 +221,35 @@ export function RegisterClient() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Fast Google Sign-Up */}
+        <div className="space-y-2.5">
+          <BrandButton
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={submitting || googleSubmitting}
+            onClick={handleGoogleSignUp}
+            className="w-full"
+          >
+            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
+          </BrandButton>
+          <p className="text-xs text-brand-navy/65 text-center leading-relaxed">
+            Instant registration with verified email and Google profile details.
+          </p>
+        </div>
+
+        {/* Divider */}
+        <div className="relative flex items-center" aria-hidden="true">
+          <div className="flex-grow border-t border-brand-navy/15" />
+          <span className="mx-3 text-xs font-semibold text-brand-navy/55">
+            or register with email
+          </span>
+          <div className="flex-grow border-t border-brand-navy/15" />
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -336,41 +362,21 @@ export function RegisterClient() {
 
           <BrandButton
             type="submit"
-            variant="primary"
+            variant="secondary"
             size="md"
             disabled={submitting || googleSubmitting}
             className="w-full"
           >
-            {submitting ? 'Creating account...' : 'Create Account'}
+            {submitting ? 'Creating account...' : 'Create Account with Email'}
           </BrandButton>
         </form>
 
-        {/* Divider */}
-        <div className="relative flex items-center" aria-hidden="true">
-          <div className="flex-grow border-t border-brand-navy/15" />
-          <span className="mx-3 text-xs font-semibold text-brand-navy/55">or</span>
-          <div className="flex-grow border-t border-brand-navy/15" />
-        </div>
-
-        {/* Separate Continue with Google Option */}
-        <div className="space-y-2.5">
-          <BrandButton
-            type="button"
-            variant="alternative"
-            size="md"
-            disabled={submitting || googleSubmitting}
-            onClick={handleGoogleSignUp}
-            className="w-full"
-          >
-            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
-          </BrandButton>
-          <div className="flex items-start gap-2 rounded-xl bg-surface-teal/70 p-3 text-xs text-brand-navy/80">
-            <ShieldCheck className="h-4 w-4 text-brand-teal shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              Booked as a guest previously? Once your email address is verified, any earlier guest
-              bookings matching that verified email will automatically attach to your account.
-            </p>
-          </div>
+        <div className="flex items-start gap-2 rounded-xl bg-surface-teal/70 p-3 text-xs text-brand-navy/80">
+          <ShieldCheck className="h-4 w-4 text-brand-teal shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            Booked as a guest previously? Once your email address is verified, any earlier guest
+            bookings matching that verified email will automatically attach to your account.
+          </p>
         </div>
       </div>
 

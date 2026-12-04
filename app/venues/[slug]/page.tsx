@@ -47,7 +47,7 @@ export default async function VenueDetailPage({
 }) {
   const { slug } = await params;
   const venue = SEED_VENUES.find((v) => v.slug === slug);
-  const baseUrl = (process.env.APP_URL || 'https://decompress.ng').replace(/\/$/, '');
+  const baseUrl = (process.env.APP_URL || 'https://www.decompresshub.com').replace(/\/$/, '');
 
   const jsonLd = venue
     ? {

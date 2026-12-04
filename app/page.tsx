@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  const baseUrl = (process.env.APP_URL || 'https://decompress.ng').replace(/\/$/, '');
+  const baseUrl = (process.env.APP_URL || 'https://www.decompresshub.com').replace(/\/$/, '');
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',

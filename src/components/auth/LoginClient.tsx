@@ -149,7 +149,34 @@ export function LoginClient() {
           </div>
         )}
 
-        {/* 1. Manual Email / Password Form */}
+        {/* 1. Primary Google Sign-In */}
+        <div className="space-y-2.5">
+          <BrandButton
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={submitting || googleSubmitting}
+            onClick={handleGoogleSignIn}
+            className="w-full"
+          >
+            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
+          </BrandButton>
+          <p className="text-xs text-brand-navy/65 text-center leading-relaxed">
+            Fast one-tap access using your Google account. Google pre-fills your name and verified
+            email; all bookings stay directly on Decompress.
+          </p>
+        </div>
+
+        {/* Divider */}
+        <div className="relative flex items-center" aria-hidden="true">
+          <div className="flex-grow border-t border-brand-navy/15" />
+          <span className="mx-3 text-xs font-semibold text-brand-navy/55">
+            or sign in with email
+          </span>
+          <div className="flex-grow border-t border-brand-navy/15" />
+        </div>
+
+        {/* 2. Email / Password Form */}
         {!showResetForm ? (
           <form onSubmit={handleEmailSubmit} className="space-y-4">
             <div className="space-y-1.5">
@@ -260,31 +287,6 @@ export function LoginClient() {
             </div>
           </form>
         )}
-
-        {/* Divider */}
-        <div className="relative flex items-center" aria-hidden="true">
-          <div className="flex-grow border-t border-brand-navy/15" />
-          <span className="mx-3 text-xs font-semibold text-brand-navy/55">or</span>
-          <div className="flex-grow border-t border-brand-navy/15" />
-        </div>
-
-        {/* 2. Continue with Google Option */}
-        <div className="space-y-2.5">
-          <BrandButton
-            type="button"
-            variant="alternative"
-            size="md"
-            disabled={submitting || googleSubmitting}
-            onClick={handleGoogleSignIn}
-            className="w-full"
-          >
-            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
-          </BrandButton>
-          <p className="text-xs text-brand-navy/65 text-center leading-relaxed">
-            Google sign-in is an authentication option only. With your permission, Google pre-fills
-            your basic profile (name and verified email). All bookings happen directly on Decompress.
-          </p>
-        </div>
       </div>
 
       {/* Footer Links */}

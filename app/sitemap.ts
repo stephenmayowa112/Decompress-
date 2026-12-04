@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SEED_VENUES } from '@/src/lib/seed-data';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (process.env.APP_URL || 'https://decompress.ng').replace(/\/$/, '');
+  const baseUrl = (process.env.APP_URL || 'https://www.decompresshub.com').replace(/\/$/, '');
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

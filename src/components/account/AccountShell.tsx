@@ -14,6 +14,7 @@ import {
   Building2,
   User,
   RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
@@ -38,11 +39,14 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
     linkedGuestBookingsCount,
     resendVerificationEmail,
     refreshUserVerification,
+    signInWithGoogle,
     signOutUser,
   } = useDecompress();
 
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   const navItems = [
     {
@@ -121,6 +125,18 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
 
   if (!currentUser) {
     const nextQuery = pathname ? `?next=${encodeURIComponent(pathname)}` : '';
+    const handleQuickGoogleSignIn = async () => {
+      setGoogleError(null);
+      setGoogleBusy(true);
+      try {
+        await signInWithGoogle();
+      } catch (err) {
+        setGoogleError(mapAuthErrorMessage(err));
+      } finally {
+        setGoogleBusy(false);
+      }
+    };
+
     return (
       <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12 sm:py-16">
         <div className="rounded-2xl bg-white p-6 sm:p-10 border border-brand-navy/15 space-y-6 text-center">
@@ -133,11 +149,29 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
             profile settings are available to registered members. Visitors can always browse venues
             and submit guest bookings without an account.
           </p>
+          {googleError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl bg-brand-coral/10 border border-brand-coral/35 p-3.5 text-sm text-brand-coral-text text-left"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{googleError}</span>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-            <BrandLinkButton href={`/login${nextQuery}`} variant="primary" size="md">
-              Sign In
+            <BrandButton
+              type="button"
+              variant="primary"
+              size="md"
+              disabled={googleBusy}
+              onClick={handleQuickGoogleSignIn}
+            >
+              {googleBusy ? 'Connecting to Google...' : 'Continue with Google'}
+            </BrandButton>
+            <BrandLinkButton href={`/login${nextQuery}`} variant="secondary" size="md">
+              Sign In with Email
             </BrandLinkButton>
-            <BrandLinkButton href={`/register${nextQuery}`} variant="secondary" size="md">
+            <BrandLinkButton href={`/register${nextQuery}`} variant="alternative" size="md">
               Create Account
             </BrandLinkButton>
           </div>

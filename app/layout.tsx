@@ -14,7 +14,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+const PRODUCTION_APP_URL = (process.env.APP_URL || 'https://www.decompresshub.com').replace(/\/$/, '');
+
 export const metadata: Metadata = {
+  metadataBase: new URL(PRODUCTION_APP_URL),
   title: 'Decompress | Social Experience Discovery & Venue Booking',
   description:
     'Discover social experiences, book venues with indicative Budget Ranges, and arrange event-planning and coordination support across Lagos.',
@@ -26,6 +29,7 @@ export const metadata: Metadata = {
     title: 'Decompress | Social Experience Discovery & Venue Booking',
     description:
       'Discover social experiences, book venues with indicative Budget Ranges, and arrange event-planning and coordination support across Lagos.',
+    url: PRODUCTION_APP_URL,
     type: 'website',
     siteName: 'Decompress',
     images: [
