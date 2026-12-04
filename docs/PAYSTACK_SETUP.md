@@ -51,15 +51,15 @@ PAYSTACK_SECRET_KEY="sk_live_your_secret_key_here"
 
 Webhooks notify your app when payments are completed.
 
-### Webhook URL
+### Webhook URL (Required)
 Your webhook endpoint: `https://www.decompresshub.com/api/payments/webhook`
 
 For testing with ngrok or local: `https://your-ngrok-url.ngrok.io/api/payments/webhook`
 
-### Setup in Paystack Dashboard
+### Setup Webhook in Paystack Dashboard
 1. Go to **Settings** → **API Keys & Webhooks**
 2. Scroll to **Webhook URL** section
-3. Enter your webhook URL
+3. Enter your webhook URL: `https://www.decompresshub.com/api/payments/webhook`
 4. Click **Save Changes**
 
 ### Webhook Events to Enable
@@ -73,17 +73,33 @@ Make sure these events are enabled:
 2. Send a test `charge.success` event
 3. Verify your app receives and processes it correctly
 
-## Step 4: Set Callback URLs
+## Step 4: Configure Callback URL Whitelist (Optional but Recommended)
 
-### Production Callback
-Already configured: `https://www.decompresshub.com/api/payments/paystack/callback`
+The callback URL is where customers return after payment. It's set dynamically per transaction, but Paystack allows you to whitelist approved domains for security.
 
-### Test/Development Callback
-For local testing: `http://localhost:3000/api/payments/paystack/callback`
+### Your Callback URLs:
+- **Production:** `https://www.decompresshub.com/api/payments/paystack/callback`
+- **Alternative (without www):** `https://decompresshub.com/api/payments/paystack/callback`
+- **Local Testing:** `http://localhost:3000/api/payments/paystack/callback`
 
-Paystack automatically redirects customers here after payment.
+### Whitelist Callback Domains (Recommended)
+1. Go to **Settings** → **API Keys & Webhooks**
+2. Look for **Callback URL** or **Whitelisted Domains** section
+3. Add these domains:
+   - `www.decompresshub.com`
+   - `decompresshub.com`
+   - `localhost` (for testing only)
+4. Click **Save**
 
-## Step 5: Test the Integration
+**Note:** The callback URL is automatically constructed from your `APP_URL` environment variable:
+```
+APP_URL + "/api/payments/paystack/callback"
+```
+
+So when `APP_URL=https://www.decompresshub.com`, callback becomes:
+`https://www.decompresshub.com/api/payments/paystack/callback`
+
+## Step 5: Set Environment Variables Correctly
 
 ### Using Paystack Test Mode
 

@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get the payment record from database
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data: payment, error: fetchError } = await supabase
       .from('payments')
       .select('*')
