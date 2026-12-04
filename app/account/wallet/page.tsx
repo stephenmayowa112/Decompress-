@@ -185,7 +185,7 @@ export default function AccountWalletPage() {
                 type="submit"
                 variant="primary"
                 size="md"
-                disabled={funding || !currentUser?.emailVerified}
+                disabled={funding || !currentUser?.email_confirmed_at}
               >
                 {funding ? 'Funding...' : 'Fund Wallet'}
               </BrandButton>

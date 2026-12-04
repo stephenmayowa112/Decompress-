@@ -30,7 +30,7 @@ export default function PlanEventPage() {
   const [guestCount, setGuestCount] = useState(30);
   const [budgetNgn, setBudgetNgn] = useState('1500000');
   const [assistanceNeeded, setAssistanceNeeded] = useState('');
-  const [guestName, setGuestName] = useState(userProfile?.name || currentUser?.displayName || '');
+  const [guestName, setGuestName] = useState(userProfile?.name || (currentUser?.user_metadata?.name as string) || '');
   const [guestEmail, setGuestEmail] = useState(userProfile?.email || currentUser?.email || '');
   const [guestPhone, setGuestPhone] = useState(userProfile?.phone || '');
   const [honeypot, setHoneypot] = useState('');

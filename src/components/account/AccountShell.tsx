@@ -188,7 +188,7 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
     );
   }
 
-  const displayName = userProfile?.name || currentUser.displayName || currentUser.email || 'Member';
+  const displayName = userProfile?.name || (currentUser.user_metadata?.name as string) || currentUser.email || 'Member';
   const accountTypeLabel =
     userProfile?.accountType === 'corporate'
       ? `Corporate${userProfile.companyName ? ` · ${userProfile.companyName}` : ''}`
@@ -229,7 +229,7 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
       </div>
 
       {/* Email Verification Gate Banner */}
-      {!currentUser.emailVerified && (
+      {!currentUser.email_confirmed_at && (
         <div
           role="status"
           className="rounded-2xl bg-brand-yellow/20 border border-brand-yellow p-4 sm:p-5 space-y-3"
@@ -273,7 +273,7 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
       )}
 
       {/* Positive Verified-Email Guest-Booking Linking Confirmation */}
-      {currentUser.emailVerified && linkedGuestBookingsCount > 0 && (
+      {currentUser.email_confirmed_at && linkedGuestBookingsCount > 0 && (
         <div
           role="status"
           className="flex items-start gap-3 rounded-2xl bg-surface-teal border border-brand-teal/35 p-4 text-sm text-brand-navy"

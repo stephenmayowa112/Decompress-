@@ -75,10 +75,10 @@ export default function AccountSettingsPage() {
   const [notifStatus, setNotifStatus] = useState<string | null>(null);
 
   const hasPasswordProvider = Boolean(
-    currentUser?.providerData.some((p) => p.providerId === 'password')
+    currentUser?.identities?.some((p) => p.provider === 'email')
   );
   const hasGoogleProvider = Boolean(
-    currentUser?.providerData.some((p) => p.providerId === 'google.com')
+    currentUser?.identities?.some((p) => p.provider === 'google')
   );
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -95,7 +95,7 @@ export default function AccountSettingsPage() {
       });
       setProfileStatus({
         type: 'ok',
-        text: currentUser?.emailVerified
+        text: currentUser?.email_confirmed_at
           ? 'Profile settings saved to your Decompress account.'
           : 'Profile draft updated locally. Verify your email address to persist changes.',
       });
@@ -112,7 +112,7 @@ export default function AccountSettingsPage() {
     setNotifSaving(true);
     try {
       await updateUserProfileSettings({
-        name: name || userProfile?.name || currentUser?.displayName || 'Decompress Member',
+        name: name || userProfile?.name || (currentUser?.user_metadata?.name as string) || 'Decompress Member',
         phone,
         accountType,
         companyName: accountType === 'corporate' ? companyName : undefined,
@@ -377,9 +377,9 @@ export default function AccountSettingsPage() {
             <span className="text-xs text-brand-navy/65">Email Verification</span>
             <p className="font-bold text-brand-navy break-words">{currentUser?.email}</p>
             <p className="text-xs font-semibold text-brand-teal-text">
-              {currentUser?.emailVerified ? 'Verified Email' : 'Pending Verification'}
+              {currentUser?.email_confirmed_at ? 'Verified Email' : 'Pending Verification'}
             </p>
-            {!currentUser?.emailVerified && (
+            {!currentUser?.email_confirmed_at && (
               <div className="flex flex-wrap gap-2 pt-2">
                 <button
                   type="button"

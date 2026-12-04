@@ -54,7 +54,7 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
   const [bookingType, setBookingType] = useState<BookingType>(
     venue?.bookingTypes[0] || 'table'
   );
-  const [guestName, setGuestName] = useState(userProfile?.name || currentUser?.displayName || '');
+  const [guestName, setGuestName] = useState(userProfile?.name || (currentUser?.user_metadata?.name as string) || '');
   const [guestEmail, setGuestEmail] = useState(userProfile?.email || currentUser?.email || '');
   const [guestPhone, setGuestPhone] = useState(userProfile?.phone || '');
   const [specialRequests, setSpecialRequests] = useState('');
