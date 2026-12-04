@@ -21,7 +21,7 @@ const VENUE_PHOTO_SPA_RETREAT = '/assets/images/venues/spa-retreat.jpg';
 
 // Default platform settings (editable via /admin -> Settings)
 export const SEED_SITE_SETTINGS: SiteSettings = {
-  supportEmail: 'support@decompress.ng',
+  supportEmail: 'decompresshub@gmail.com',
   supportPhone: '+234 815 167 9375',
   supportHours: 'Monday – Saturday, 8:00 AM – 10:00 PM WAT',
   guestPaymentMode: 'guest_checkout',
