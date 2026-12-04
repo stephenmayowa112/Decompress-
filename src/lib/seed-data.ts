@@ -17,6 +17,7 @@ const VENUE_PHOTO_ROOFTOP_LOUNGE = '/assets/images/venues/rooftop-lounge.jpg';
 const VENUE_PHOTO_BEACH_RESORT = '/assets/images/venues/beach-resort.jpg';
 const VENUE_PHOTO_BOWLING_LOUNGE = '/assets/images/venues/bowling-lounge.jpg';
 const VENUE_PHOTO_GLASSHOUSE_PAVILION = '/assets/images/venues/glasshouse-pavilion.jpg';
+const VENUE_PHOTO_SPA_RETREAT = '/assets/images/venues/spa-retreat.jpg';
 
 // Default platform settings (editable via /admin -> Settings)
 export const SEED_SITE_SETTINGS: SiteSettings = {
@@ -810,8 +811,8 @@ export const SEED_VENUES: Venue[] = [
     facilitySlugs: ['pool', 'parking', 'private-room', 'wi-fi', 'spa-suite'],
     occasions: ['Date night', 'Birthday celebration', "Friends' hangout", 'Private event'],
     bookingTypes: ['table', 'group', 'private_hire'],
-    heroImageUrl: VENUE_PHOTO_BEACH_RESORT,
-    galleryImages: [VENUE_PHOTO_GLASSHOUSE_PAVILION],
+    heroImageUrl: VENUE_PHOTO_SPA_RETREAT,
+    galleryImages: [VENUE_PHOTO_GLASSHOUSE_PAVILION, VENUE_PHOTO_BEACH_RESORT],
     confirmedOfferText: 'Complimentary hibiscus & lemongrass wellness infusion after every group spa circuit.',
     ratingAverage: 4.9,
     reviewCount: 38,
@@ -841,8 +842,8 @@ export const SEED_VENUES: Venue[] = [
     facilitySlugs: ['pool', 'parking', 'private-room', 'wi-fi', 'spa-suite'],
     occasions: ['Date night', "Friends' hangout", 'Birthday celebration', 'Other special occasion'],
     bookingTypes: ['table', 'group'],
-    heroImageUrl: VENUE_PHOTO_BEACH_RESORT,
-    galleryImages: [VENUE_PHOTO_SALSA_COURTYARD],
+    heroImageUrl: VENUE_PHOTO_SPA_RETREAT,
+    galleryImages: [VENUE_PHOTO_BEACH_RESORT, VENUE_PHOTO_SALSA_COURTYARD],
     ratingAverage: 4.8,
     reviewCount: 21,
     isFeatured: false,

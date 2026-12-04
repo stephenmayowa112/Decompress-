@@ -37,6 +37,16 @@ const CATEGORY_ICON_MAP: Record<string, React.ComponentType<{ className?: string
   Sparkles,
 };
 
+const CATEGORY_IMAGE_MAP: Record<string, string> = {
+  'restaurants-dining': '/assets/images/venues/fine-dining.jpg',
+  nightlife: '/assets/images/venues/rooftop-lounge.jpg',
+  'music-entertainment': '/assets/images/venues/salsa-courtyard.jpg',
+  'hotels-resorts': '/assets/images/venues/beach-resort.jpg',
+  'event-venues': '/assets/images/venues/glasshouse-pavilion.jpg',
+  'games-recreation': '/assets/images/venues/bowling-lounge.jpg',
+  'relaxation-experiences': '/assets/images/venues/spa-retreat.jpg',
+};
+
 const HERO_PHRASES = [
   'Date nights in Lagos',
   'Salsa, dining & lounges',
@@ -449,6 +459,8 @@ export function HomeClient() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6">
             {categories.map((cat, idx) => {
               const IconComponent = CATEGORY_ICON_MAP[cat.iconName] || Sparkles;
+              const categoryImage =
+                CATEGORY_IMAGE_MAP[cat.slug] || '/assets/images/venues/fine-dining.jpg';
               const matchingCount = venues.filter(
                 (v) => v.isPublished && v.categorySlugs.includes(cat.slug)
               ).length;
@@ -459,10 +471,10 @@ export function HomeClient() {
               return (
                 <div
                   key={cat.id}
-                  className={`${spanClass} group flex flex-col justify-between rounded-[28px] p-7 sm:p-9 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_24px_48px_rgba(18,59,96,0.10)] ${
+                  className={`${spanClass} group flex flex-col justify-between overflow-hidden rounded-[28px] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_24px_48px_rgba(18,59,96,0.12)] ${
                     isSelected
                       ? 'bg-brand-navy text-white shadow-[0_20px_44px_rgba(18,59,96,0.18)]'
-                      : 'bg-surface-teal text-brand-navy'
+                      : 'bg-surface-teal text-brand-navy border border-brand-navy/6'
                   }`}
                 >
                   <button
@@ -477,41 +489,58 @@ export function HomeClient() {
                       }
                     }}
                     aria-pressed={isSelected}
-                    className="text-left cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal rounded-2xl"
+                    className="flex-1 flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal"
                   >
-                    <div className="flex items-center justify-between gap-3 mb-6">
-                      <div
-                        className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm shrink-0 ${
-                          isSelected ? 'bg-white/15 text-brand-yellow' : 'bg-white text-brand-teal'
-                        }`}
-                      >
-                        <IconComponent className="h-6 w-6" />
-                      </div>
-                      <span
-                        className={`text-xs font-semibold tabular-nums ${
-                          isSelected ? 'text-surface-teal' : 'text-brand-teal-text'
-                        }`}
-                      >
-                        {matchingCount} {matchingCount === 1 ? 'venue' : 'venues'}
-                      </span>
+                    <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-brand-navy/10 shrink-0">
+                      <Image
+                        src={categoryImage}
+                        alt={cat.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        referrerPolicy="no-referrer"
+                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/35 via-transparent to-transparent" />
                     </div>
-                    <h3
-                      className={`text-xl sm:text-2xl font-semibold tracking-[-0.02em] mb-2.5 ${
-                        isSelected ? 'text-white' : 'text-brand-navy'
-                      }`}
-                    >
-                      {cat.name}
-                    </h3>
-                    <p
-                      className={`text-sm sm:text-[15px] leading-relaxed ${
-                        isSelected ? 'text-surface-teal/85' : 'text-brand-navy/70'
-                      }`}
-                    >
-                      {cat.description}
-                    </p>
+
+                    <div className="px-6 sm:px-7 pt-4">
+                      <div className="flex items-center justify-between gap-3 mb-4">
+                        <div
+                          className={`-mt-10 relative z-10 flex h-12 w-12 items-center justify-center rounded-full shadow-md shrink-0 ring-4 ${
+                            isSelected
+                              ? 'bg-brand-navy text-brand-yellow ring-brand-navy'
+                              : 'bg-white text-brand-teal ring-surface-teal'
+                          }`}
+                        >
+                          <IconComponent className="h-5 w-5" />
+                        </div>
+                        <span
+                          className={`text-xs font-semibold tabular-nums ${
+                            isSelected ? 'text-surface-teal' : 'text-brand-teal-text'
+                          }`}
+                        >
+                          {matchingCount} {matchingCount === 1 ? 'venue' : 'venues'}
+                        </span>
+                      </div>
+
+                      <h3
+                        className={`text-xl sm:text-2xl font-semibold tracking-[-0.02em] mb-2 ${
+                          isSelected ? 'text-white' : 'text-brand-navy'
+                        }`}
+                      >
+                        {cat.name}
+                      </h3>
+                      <p
+                        className={`text-sm sm:text-[15px] leading-relaxed ${
+                          isSelected ? 'text-surface-teal/85' : 'text-brand-navy/70'
+                        }`}
+                      >
+                        {cat.description}
+                      </p>
+                    </div>
                   </button>
 
-                  <div className="pt-6 mt-4">
+                  <div className="px-6 sm:px-7 pt-5 pb-6 sm:pb-7">
                     <Link
                       href={`/venues?category=${encodeURIComponent(cat.slug)}`}
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] uppercase transition-transform duration-200 group-hover:translate-x-1 ${
