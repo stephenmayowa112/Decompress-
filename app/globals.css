@@ -112,6 +112,15 @@
   animation: dc-travel 4.2s ease-in-out infinite alternate;
 }
 
+.dc-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.dc-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -16,6 +16,9 @@ import {
   Sparkles,
   ArrowRight,
   ChevronDown,
+  MapPin,
+  Calendar,
+  Flame,
 } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
@@ -143,7 +146,7 @@ export function HomeClient() {
   return (
     <div className="overflow-x-clip">
       {/* 1. Full-Bleed Venue Slideshow Hero Section */}
-      <section className="relative min-h-[580px] sm:min-h-[640px] lg:min-h-[680px] flex items-center overflow-hidden bg-brand-navy">
+      <section className="relative min-h-[480px] sm:min-h-[640px] lg:min-h-[680px] flex items-center overflow-hidden bg-brand-navy">
         {/* Background Crossfading Venue Slideshow */}
         <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden bg-brand-navy">
           <AnimatePresence initial={false} mode="sync">
@@ -172,21 +175,23 @@ export function HomeClient() {
             )}
           </AnimatePresence>
 
-          {/* Lighter Measured Navy Scrim so Venue Photography Shines Through Clearly */}
-          <div className="absolute inset-0 bg-gradient-to-b from-brand-navy/52 via-brand-navy/30 to-brand-navy/70" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,59,96,0.34)_0%,transparent_72%)]" />
+          {/* Mobile directional left scrim + desktop centered navy scrim */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#071D35]/92 via-[#0A2947]/72 to-[#0A2947]/25 sm:hidden" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#071D35]/55 via-transparent to-[#071D35]/78 sm:hidden" />
+          <div className="hidden sm:block absolute inset-0 bg-gradient-to-b from-brand-navy/52 via-brand-navy/30 to-brand-navy/70" />
+          <div className="hidden sm:block absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,59,96,0.34)_0%,transparent_72%)]" />
         </div>
 
         {/* Main Hero Foreground Content */}
-        <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
+        <div className="relative z-10 mx-auto w-full max-w-[1120px] px-5 sm:px-6 lg:px-8 pt-10 pb-12 sm:py-20 lg:py-24 text-left sm:text-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
             className="mx-auto max-w-[820px]"
           >
-            <h1 className="text-[clamp(2rem,4.6vw,3.65rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
-              <span className="block min-h-[1.12em] overflow-hidden">
+            <h1 className="text-[2.1rem] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.06] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
+              <span className="inline sm:block sm:min-h-[1.12em] sm:overflow-hidden">
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={HERO_PHRASES[phraseIndex]}
@@ -194,52 +199,99 @@ export function HomeClient() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -14 }}
                     transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
-                    className="inline-block text-[#63E6DC]"
+                    className="inline text-white sm:inline-block sm:text-[#63E6DC]"
                   >
                     {HERO_PHRASES[phraseIndex]}
                   </motion.span>
                 </AnimatePresence>
-              </span>
-              <span className="block text-white">made effortless.</span>
+              </span>{' '}
+              <span className="inline sm:hidden text-white">made</span>
+              <span className="block sm:hidden text-[#2CE6DC]">effortless.</span>
+              <span className="hidden sm:block text-white">made effortless.</span>
             </h1>
 
-            <p className="mx-auto mt-4 mb-7 max-w-[540px] text-sm sm:text-base lg:text-[17px] leading-relaxed text-white/95 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
+            <p className="mt-3.5 sm:mt-4 max-w-[330px] sm:max-w-[540px] sm:mx-auto text-[14px] leading-[1.5] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/95 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
               Discover curated restaurants, rooftop lounges, salsa nights, beach clubs, and event
-              spaces across Lagos. Compare indicative{' '}
-              <strong className="font-semibold text-white">Budget Ranges</strong> and let
+              spaces across Lagos.
+            </p>
+            <p className="mt-3 mb-6 sm:mt-1.5 sm:mb-7 pl-3 sm:pl-0 border-l-[3px] border-[#1EE0D8] sm:border-l-0 max-w-[325px] sm:max-w-[540px] sm:mx-auto text-[13.5px] leading-[1.45] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/92 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
+              Find experiences that{' '}
+              <strong className="font-semibold text-white">suit your budget</strong> and let
               Decompress handle the booking.
             </p>
 
             {/* The 3 Signature Brand Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 sm:gap-4">
-              <BrandLinkButton href="/experiences" variant="highlight" size="lg">
-                Explore Experiences
-              </BrandLinkButton>
+            <div className="flex flex-col items-start sm:items-center gap-3 sm:gap-4 sm:flex-row sm:justify-center">
               <BrandLinkButton
-                href="/venues"
-                variant="secondary"
+                href="/experiences"
+                variant="highlight"
                 size="lg"
-                className="bg-brand-navy/85 backdrop-blur-sm border-white/25 hover:bg-brand-navy"
+                fullWidthOnMobile={false}
+                className="w-[74%] max-w-[264px] sm:w-auto sm:max-w-none min-h-[46px] sm:min-h-[54px] px-6 sm:px-8 py-2.5 sm:py-3.5 text-[15px] sm:text-lg rounded-full sm:rounded-2xl"
               >
-                Explore Venues
+                <span>Explore Experiences</span>
+                <ArrowRight className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
               </BrandLinkButton>
-              <BrandLinkButton
-                href="/plan-event"
-                variant="alternativeOnDark"
-                size="lg"
-                className="bg-brand-navy/35 backdrop-blur-sm"
-              >
-                Plan an Event
-              </BrandLinkButton>
+
+              <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-4">
+                <BrandLinkButton
+                  href="/venues"
+                  variant="secondary"
+                  size="lg"
+                  className="min-h-[42px] sm:min-h-[54px] px-3 sm:px-8 py-2 sm:py-3.5 text-[13px] sm:text-lg rounded-full sm:rounded-2xl border border-[#1FB6B2]/85 sm:border-white/25 bg-[#0C2D4E]/75 sm:bg-brand-navy/85 backdrop-blur-sm hover:bg-brand-navy"
+                >
+                  <MapPin className="h-4 w-4 text-[#2CE6DC] shrink-0 sm:hidden" aria-hidden="true" />
+                  <span>Explore Venues</span>
+                </BrandLinkButton>
+                <BrandLinkButton
+                  href="/plan-event"
+                  variant="alternativeOnDark"
+                  size="lg"
+                  className="min-h-[42px] sm:min-h-[54px] px-3 sm:px-8 py-2 sm:py-3.5 text-[13px] sm:text-lg rounded-full sm:rounded-2xl border border-[#1FB6B2]/85 sm:border-2 sm:border-brand-teal bg-[#0C2D4E]/75 sm:bg-brand-navy/35 text-white sm:text-surface-teal backdrop-blur-sm"
+                >
+                  <Calendar className="h-4 w-4 text-[#2CE6DC] shrink-0 sm:hidden" aria-hidden="true" />
+                  <span>Plan an Event</span>
+                </BrandLinkButton>
+              </div>
             </div>
 
-            {/* Instant Search Bar right in hero for fast discovery */}
-            <div className="mt-9 space-y-3.5">
+            {/* Minimal Centered Slide Indicator Dots on Mobile */}
+            {slideCount > 1 && (
+              <div
+                className="sm:hidden mt-7 flex items-center justify-center gap-1.5"
+                role="tablist"
+                aria-label="Featured venue slides"
+              >
+                {heroSlides.map((slide, idx) => {
+                  const isActive = idx === activeSlideIndex;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`Show ${slide.name}`}
+                      onClick={() => setSlideIndex(idx)}
+                      className="py-1.5 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full transition-all duration-300 ${
+                          isActive ? 'w-5 bg-[#24E0D8]' : 'w-1.5 bg-white/45'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Desktop Instant Search Bar inside Hero */}
+            <div className="hidden sm:block mt-9 space-y-3.5">
               <form
                 onSubmit={handleHeroSearchSubmit}
-                className="mx-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-[660px]"
+                className="mx-auto flex flex-row items-center gap-3 max-w-[660px]"
               >
-                <div className="relative flex flex-1 items-center rounded-full border border-white/25 bg-white/95 backdrop-blur-md px-5 min-h-[54px] shadow-[0_14px_38px_rgba(8,22,38,0.32)] focus-within:border-brand-teal focus-within:ring-4 focus-within:ring-brand-teal/25 transition-all">
+                <div className="relative flex flex-1 min-w-0 items-center rounded-full border border-white/25 bg-white/95 backdrop-blur-md px-5 min-h-[54px] shadow-[0_14px_38px_rgba(8,22,38,0.32)] focus-within:border-brand-teal focus-within:ring-4 focus-within:ring-brand-teal/25 transition-all">
                   <Search className="h-4 w-4 text-brand-teal shrink-0" aria-hidden="true" />
                   <label htmlFor="hero-main-search" className="sr-only">
                     Search venue name, category, activity or experience such as salsa or karaoke
@@ -262,7 +314,7 @@ export function HomeClient() {
               </form>
 
               {/* Quick popular experience links */}
-              <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-xs sm:text-sm text-white/85">
+              <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-sm text-white/85">
                 <span className="font-semibold text-white">Popular:</span>
                 {['salsa', 'karaoke', 'live-band', 'beach-club', 'bowling', 'day-spa'].map((term) => (
                   <button
@@ -290,8 +342,69 @@ export function HomeClient() {
             </div>
           </motion.div>
         </div>
-
       </section>
+
+      {/* Mobile Overlapping Curved Search Sheet (matches mobile design) */}
+      <div className="sm:hidden relative z-20 -mt-5 rounded-t-[26px] bg-white px-4 pt-5 pb-4 shadow-[0_-10px_28px_rgba(8,22,38,0.16)] border-b border-brand-navy/8">
+        <form
+          onSubmit={handleHeroSearchSubmit}
+          className="flex items-center gap-2 rounded-full border border-brand-navy/10 bg-[#F7F9FB] pl-4 pr-1.5 py-1.5 shadow-[0_6px_18px_rgba(18,59,96,0.06)] focus-within:border-brand-teal focus-within:ring-2 focus-within:ring-brand-teal/20 transition-all"
+        >
+          <Search className="h-4 w-4 text-brand-navy/45 shrink-0" aria-hidden="true" />
+          <label htmlFor="hero-mobile-search" className="sr-only">
+            Search venue name, category, activity or experience such as salsa or karaoke
+          </label>
+          <input
+            id="hero-mobile-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder='Search "salsa", "karaoke", "Victoria Island"...'
+            className="w-full min-w-0 bg-transparent py-1.5 text-base placeholder:text-[13.5px] text-brand-navy placeholder:text-brand-navy/50 focus:outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Search venues"
+            className="inline-flex h-10 w-12 items-center justify-center rounded-full bg-brand-teal text-white hover:bg-[#109390] shadow-[0_4px_12px_rgba(19,166,163,0.3)] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </form>
+
+        <div className="mt-3.5 flex items-center gap-2 overflow-x-auto pb-0.5 dc-no-scrollbar">
+          <span className="text-xs font-bold text-brand-navy shrink-0">Popular:</span>
+          {['salsa', 'karaoke', 'live-band', 'beach-club', 'bowling', 'day-spa'].map((term, idx) => {
+            const isSelected = searchQuery.toLowerCase() === term;
+            return (
+              <button
+                key={term}
+                type="button"
+                onClick={() => {
+                  setSearchQuery(term);
+                  document.getElementById('featured-venues-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
+                  isSelected || (idx === 0 && !searchQuery)
+                    ? 'bg-[#E7F5F3] text-brand-navy font-semibold border border-brand-teal/20'
+                    : 'bg-[#F4F7FA] text-brand-navy/85 font-medium border border-brand-navy/8 hover:bg-[#E7F5F3]'
+                }`}
+              >
+                {idx === 0 && <Flame className="h-3.5 w-3.5 text-[#E57C23] shrink-0" aria-hidden="true" />}
+                <span>{term}</span>
+              </button>
+            );
+          })}
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="text-xs font-semibold text-brand-coral-text px-2 py-1 shrink-0 cursor-pointer hover:underline"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Animated Minimal Concierge Journey Strip */}
       <div className="border-b border-brand-navy/8 bg-white/80">
