@@ -37,6 +37,22 @@ export interface PaymentProvider {
 }
 
 /**
+ * Get the active payment provider based on environment configuration
+ */
+export function getPaymentProvider(): PaymentProvider {
+  const provider = process.env.PAYMENT_PROVIDER || 'mock_sandbox';
+  
+  if (provider === 'paystack') {
+    // Import dynamically to avoid loading Paystack in mock mode
+    const { paystackProvider } = require('./payments/paystack');
+    return paystackProvider;
+  }
+  
+  // Default to mock sandbox
+  return MockSandboxProvider;
+}
+
+/**
  * Fully working local/sandbox provider using server-side HMAC-SHA256 webhook signing
  * and idempotent webhook verification via /api/payments/webhook.
  */

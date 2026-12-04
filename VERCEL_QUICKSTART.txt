@@ -1,0 +1,35 @@
+VERCEL DEPLOYMENT - QUICK FIX
+==============================
+
+Your site is showing "500 MIDDLEWARE_INVOCATION_FAILED" because environment variables are missing.
+
+IMMEDIATE FIX STEPS:
+-------------------
+
+1. Go to: https://vercel.com/dashboard
+2. Select your Decompress project
+3. Go to: Settings → Environment Variables
+4. Copy ALL values from your .env.production file (in this folder)
+5. Add each one to Vercel, selecting "Production, Preview, Development"
+
+CRITICAL VARIABLES (site won't work without these):
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_ANON_KEY
+- SUPABASE_SERVICE_ROLE_KEY
+- SUPABASE_DB_PASSWORD
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+
+6. After adding all variables, go to: Deployments tab
+7. Click the ⋯ menu on latest deployment → Redeploy
+8. Wait 2-3 minutes for deployment to complete
+
+Your site should now load without the middleware error.
+
+NEXT STEPS AFTER SITE LOADS:
+----------------------------
+- Complete Google OAuth setup (see docs/GOOGLE_OAUTH_SETUP.md)
+- Test auth functionality
+- Phase 3: Migrate data operations from Firebase to Supabase
+
+For detailed instructions, see: docs/VERCEL_DEPLOYMENT.md
