@@ -1,23 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import {
-  EmailAuthProvider,
-  User as FirebaseUser,
-  createUserWithEmailAndPassword,
-  getRedirectResult,
-  linkWithPopup,
-  onAuthStateChanged,
-  reauthenticateWithCredential,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut as firebaseSignOut,
-  updatePassword,
-  updateProfile,
-} from 'firebase/auth';
+// MIGRATION NOTE: Keeping Firebase/Firestore imports for data operations (Phase 3 will migrate these)
+// Only auth operations are being migrated to Supabase in this phase
 import {
   collection,
   deleteDoc,
@@ -30,13 +15,24 @@ import {
   where,
 } from 'firebase/firestore';
 import {
-  auth,
   db,
-  googleAuthProvider,
   handleFirestoreError,
   OperationType,
   testFirestoreConnection,
 } from '@/src/lib/firebase';
+// SUPABASE AUTH: Import Supabase auth helpers and types
+import { createClient } from '@/src/lib/supabase/client';
+import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
+import {
+  registerWithEmail as supabaseRegisterWithEmail,
+  signInWithEmail as supabaseSignInWithEmail,
+  signInWithGoogle as supabaseSignInWithGoogle,
+  signOut as supabaseSignOut,
+  sendPasswordReset as supabaseSendPasswordReset,
+  updatePassword as supabaseUpdatePassword,
+  resendVerificationEmail as supabaseResendVerificationEmail,
+  mapSupabaseAuthError,
+} from '@/src/lib/supabase/auth';
 import {
   AccountType,
   AddOn,
@@ -229,8 +225,10 @@ function writeLocalOps(state: PersistedOpsState): void {
   }
 }
 
-function isGoogleLinkedOnUser(user: FirebaseUser): boolean {
-  return user.providerData.some((p) => p.providerId === 'google.com');
+// SUPABASE AUTH: Helper to check if user has Google as auth provider
+function isGoogleLinkedOnUser(user: SupabaseUser): boolean {
+  // Supabase stores identities in user.identities array
+  return (user.identities || []).some((identity) => identity.provider === 'google');
 }
 
 function mergeById<T extends { id: string }>(primary: T[], secondary: T[]): T[] {
@@ -288,7 +286,8 @@ async function runGuestGuard(formType: string, honeypot?: string): Promise<void>
 }
 
 interface DecompressContextValue {
-  currentUser: FirebaseUser | null;
+  // SUPABASE AUTH: Changed from FirebaseUser to SupabaseUser
+  currentUser: SupabaseUser | null;
   userProfile: UserProfile | null;
   profileLoading: boolean;
   authReady: boolean;
@@ -376,7 +375,8 @@ interface DecompressContextValue {
 const DecompressContext = createContext<DecompressContextValue | undefined>(undefined);
 
 export function DecompressProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  // SUPABASE AUTH: Changed from FirebaseUser to SupabaseUser
+  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -416,8 +416,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     'onwukavivian9@gmail.com',
   ]);
 
+  // SUPABASE AUTH: Check email verification status from Supabase user
   const isAdminUser = Boolean(
-    currentUser?.emailVerified &&
+    currentUser && 
+    (currentUser.email_confirmed_at || currentUser.confirmed_at) &&
       SUPER_ADMIN_EMAILS.has((currentUser.email || '').trim().toLowerCase())
   );
 
@@ -496,33 +498,39 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   /**
-   * Hydrates profile, favourites, wallet, bookings, and (if admin) full operational queues.
+   * SUPABASE AUTH: Hydrates profile from Supabase users & users_private tables
+   * Also syncs favourites, wallet, bookings (bookings still from Firestore in Phase 2)
    */
-  const hydrateSignedInUser = useCallback(async (user: FirebaseUser) => {
+  const hydrateSignedInUser = useCallback(async (user: SupabaseUser) => {
     setProfileLoading(true);
     const draft = pendingDraftRef.current;
     const googleLinked = isGoogleLinkedOnUser(user);
     const normalizedEmail = (user.email || '').trim().toLowerCase();
     const userIsAdmin =
-      user.emailVerified &&
+      (user.email_confirmed_at || user.confirmed_at) &&
       (normalizedEmail === 'stephenmayowa112@gmail.com' ||
         normalizedEmail === 'onwukavivian9@gmail.com');
+    
+    // SUPABASE AUTH: Check email verification status
+    const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
 
-    if (!user.emailVerified) {
+    if (!emailVerified) {
       setUserProfile({
-        uid: user.uid,
+        uid: user.id,
         email: normalizedEmail,
         name:
-          draft?.name || user.displayName || normalizedEmail.split('@')[0] || 'Decompress Member',
-        phone: draft?.phone || '',
-        accountType: draft?.accountType || 'personal',
+          draft?.name || 
+          user.user_metadata?.name || 
+          user.user_metadata?.full_name ||
+          normalizedEmail.split('@')[0] || 
+          'Decompress Member',
+        phone: draft?.phone || user.user_metadata?.phone || '',
+        accountType: draft?.accountType || user.user_metadata?.account_type || 'personal',
         companyName: draft?.accountType === 'corporate' ? draft.companyName || '' : undefined,
         googleLinked,
         emailVerified: false,
         promotionalEmailsOptIn: false,
-        createdAtUtc: user.metadata.creationTime
-          ? new Date(user.metadata.creationTime).toISOString()
-          : new Date().toISOString(),
+        createdAtUtc: user.created_at || new Date().toISOString(),
       });
       setFavouriteVenueIds([]);
       setLinkedGuestBookingsCount(0);
@@ -531,104 +539,104 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     }
 
     try {
-      const publicRef = doc(db, 'users', user.uid);
-      const privateRef = doc(db, 'users', user.uid, 'private', 'info');
+      const supabase = createClient();
+      
+      // SUPABASE AUTH: Query users table (public profile data)
+      const { data: publicData, error: publicError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      
+      // SUPABASE AUTH: Query users_private table (sensitive data)
+      const { data: privateData, error: privateError } = await supabase
+        .from('users_private')
+        .select('*')
+        .eq('id', user.id)
+        .single();
 
-      let publicData: Record<string, unknown> | null = null;
-      let privateData: Record<string, unknown> | null = null;
-
-      try {
-        const publicSnap = await getDoc(publicRef);
-        if (publicSnap.exists()) publicData = publicSnap.data();
-      } catch {
-        // Ignore if not yet created
-      }
-
-      if (!publicData) {
+      // SUPABASE AUTH: Create public profile if it doesn't exist
+      if (publicError || !publicData) {
         const clean = sanitizeProfileFields({
           name:
             draft?.name ||
-            user.displayName ||
+            user.user_metadata?.name ||
+            user.user_metadata?.full_name ||
             normalizedEmail.split('@')[0] ||
             'Decompress Member',
-          phone: draft?.phone || '',
-          accountType: draft?.accountType || 'personal',
-          companyName: draft?.companyName || '',
+          phone: draft?.phone || user.user_metadata?.phone || '',
+          accountType: draft?.accountType || user.user_metadata?.account_type || 'personal',
+          companyName: draft?.companyName || user.user_metadata?.company_name || '',
         });
-        const newPublic: Record<string, unknown> = {
-          uid: user.uid,
+        
+        const newPublic = {
+          id: user.id,
           name: clean.name,
-          accountType: clean.accountType,
+          account_type: clean.accountType,
+          company_name: clean.accountType === 'corporate' ? clean.companyName : null,
         };
-        if (clean.accountType === 'corporate' && clean.companyName) {
-          newPublic.companyName = clean.companyName;
-        }
+        
         try {
-          await setDoc(publicRef, newPublic);
-          publicData = newPublic;
+          await supabase.from('users').insert(newPublic);
         } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}`);
+          console.error('Failed to create public profile:', err);
         }
       }
 
-      try {
-        const privateSnap = await getDoc(privateRef);
-        if (privateSnap.exists()) privateData = privateSnap.data();
-      } catch {
-        // Ignore if not yet created
-      }
-
-      if (!privateData) {
-        const newPrivate: Record<string, unknown> = {
-          uid: user.uid,
+      // SUPABASE AUTH: Create private profile if it doesn't exist
+      if (privateError || !privateData) {
+        const newPrivate = {
+          id: user.id,
           email: normalizedEmail,
-          googleLinked,
-          emailVerified: true,
-          promotionalEmailsOptIn: false,
+          phone: draft?.phone || user.user_metadata?.phone || null,
+          google_linked: googleLinked,
+          email_verified: true,
+          promotional_emails_opt_in: false,
         };
-        if (draft?.phone) {
-          newPrivate.phone = draft.phone.trim().slice(0, 40);
-        }
+        
         try {
-          await setDoc(privateRef, newPrivate);
-          privateData = newPrivate;
+          await supabase.from('users_private').insert(newPrivate);
         } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}/private/info`);
+          console.error('Failed to create private profile:', err);
         }
-      } else if (
-        privateData.googleLinked !== googleLinked ||
-        privateData.emailVerified !== true
-      ) {
-        try {
-          await updateDoc(privateRef, { googleLinked, emailVerified: true });
-          privateData = { ...privateData, googleLinked, emailVerified: true };
-        } catch {
-          // Non-fatal sync
+      } else {
+        // SUPABASE AUTH: Update google_linked status if changed
+        if (privateData.google_linked !== googleLinked) {
+          try {
+            await supabase
+              .from('users_private')
+              .update({ google_linked: googleLinked, email_verified: true })
+              .eq('id', user.id);
+          } catch {
+            // Non-fatal sync
+          }
         }
       }
 
       pendingDraftRef.current = null;
 
+      // SUPABASE AUTH: Set user profile from Supabase data
+      const finalPublic = publicData || await supabase.from('users').select('*').eq('id', user.id).single().then(r => r.data);
+      const finalPrivate = privateData || await supabase.from('users_private').select('*').eq('id', user.id).single().then(r => r.data);
+
       setUserProfile({
-        uid: user.uid,
-        email: String(privateData?.email || normalizedEmail),
-        name: String(publicData?.name || user.displayName || 'Decompress Member'),
-        phone: privateData?.phone ? String(privateData.phone) : '',
-        accountType: publicData?.accountType === 'corporate' ? 'corporate' : 'personal',
-        companyName: publicData?.companyName ? String(publicData.companyName) : undefined,
-        googleLinked: Boolean(privateData?.googleLinked ?? googleLinked),
+        uid: user.id,
+        email: String(finalPrivate?.email || normalizedEmail),
+        name: String(finalPublic?.name || user.user_metadata?.name || 'Decompress Member'),
+        phone: finalPrivate?.phone ? String(finalPrivate.phone) : '',
+        accountType: finalPublic?.account_type === 'corporate' ? 'corporate' : 'personal',
+        companyName: finalPublic?.company_name ? String(finalPublic.company_name) : undefined,
+        googleLinked: Boolean(finalPrivate?.google_linked ?? googleLinked),
         emailVerified: true,
-        promotionalEmailsOptIn: Boolean(privateData?.promotionalEmailsOptIn),
-        createdAtUtc: user.metadata.creationTime
-          ? new Date(user.metadata.creationTime).toISOString()
-          : new Date().toISOString(),
+        promotionalEmailsOptIn: Boolean(finalPrivate?.promotional_emails_opt_in),
+        createdAtUtc: user.created_at || new Date().toISOString(),
       });
 
-      // Load saved favourites
+      // Load saved favourites (still from Firestore - Phase 3 will migrate)
       try {
         const favQuery = query(
-          collection(db, 'users', user.uid, 'favourites'),
-          where('userId', '==', user.uid)
+          collection(db, 'users', user.id, 'favourites'),
+          where('userId', '==', user.id)
         );
         const favSnap = await getDocs(favQuery);
         setFavouriteVenueIds(favSnap.docs.map((d) => String(d.data().venueId || d.id)));
@@ -636,24 +644,24 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         setFavouriteVenueIds([]);
       }
 
-      // Load or initialize owner-scoped Wallet mirror
+      // Load or initialize owner-scoped Wallet mirror (still from Firestore - Phase 3 will migrate)
       try {
-        const walletRef = doc(db, 'users', user.uid, 'wallet', 'primary');
+        const walletRef = doc(db, 'users', user.id, 'wallet', 'primary');
         const walletSnap = await getDoc(walletRef);
         if (walletSnap.exists()) {
           const loadedWallet = walletSnap.data() as Wallet;
-          setWalletsByUser((prev) => ({ ...prev, [user.uid]: loadedWallet }));
+          setWalletsByUser((prev) => ({ ...prev, [user.id]: loadedWallet }));
         } else {
           const initialWallet: Wallet = {
             id: 'primary',
-            userId: user.uid,
+            userId: user.id,
             balanceMinor: 0,
             currency: 'NGN',
-            providerAccountRef: `WAL-${user.uid.slice(0, 8).toUpperCase()}`,
+            providerAccountRef: `WAL-${user.id.slice(0, 8).toUpperCase()}`,
             updatedAtUtc: new Date().toISOString(),
           };
           setWalletsByUser((prev) =>
-            prev[user.uid] ? prev : { ...prev, [user.uid]: initialWallet }
+            prev[user.id] ? prev : { ...prev, [user.id]: initialWallet }
           );
           try {
             await setDoc(walletRef, initialWallet);
@@ -664,8 +672,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
         const txSnap = await getDocs(
           query(
-            collection(db, 'users', user.uid, 'walletTransactions'),
-            where('userId', '==', user.uid)
+            collection(db, 'users', user.id, 'walletTransactions'),
+            where('userId', '==', user.id)
           )
         );
         if (!txSnap.empty) {
@@ -678,7 +686,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         // Keep local wallet state
       }
 
-      // Link earlier guest bookings strictly on verified email match
+      // Link earlier guest bookings strictly on verified email match (still Firestore - Phase 3 will migrate)
       let newlyLinked = 0;
       if (normalizedEmail) {
         // 1. Link matching local guest bookings immediately
@@ -686,7 +694,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           prev.map((bk) => {
             if ((!bk.userId || bk.userId === '') && bk.guestEmail.toLowerCase() === normalizedEmail) {
               newlyLinked++;
-              return { ...bk, userId: user.uid };
+              return { ...bk, userId: user.id };
             }
             return bk;
           })
@@ -701,7 +709,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           );
           const unlinkedSnap = await getDocs(unlinkedQuery);
           for (const bookingDoc of unlinkedSnap.docs) {
-            await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.uid });
+            await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.id });
             newlyLinked++;
           }
         } catch {
@@ -710,11 +718,11 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       }
       setLinkedGuestBookingsCount(newlyLinked);
 
-      // Load Firestore bookings, payments, invoices, event requests
+      // Load Firestore bookings, payments, invoices, event requests (still Firestore - Phase 3 will migrate)
       try {
         const bookingQuery = userIsAdmin
           ? collection(db, 'bookings')
-          : query(collection(db, 'bookings'), where('userId', '==', user.uid));
+          : query(collection(db, 'bookings'), where('userId', '==', user.id));
         const bkSnap = await getDocs(bookingQuery);
         if (!bkSnap.empty) {
           const remoteBookings = bkSnap.docs.map((d) => d.data() as Booking);
@@ -731,7 +739,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       try {
         const payQuery = userIsAdmin
           ? collection(db, 'payments')
-          : query(collection(db, 'payments'), where('userId', '==', user.uid));
+          : query(collection(db, 'payments'), where('userId', '==', user.id));
         const paySnap = await getDocs(payQuery);
         if (!paySnap.empty) {
           setPayments((prev) => mergeById(paySnap.docs.map((d) => d.data() as Payment), prev));
@@ -743,7 +751,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       try {
         const invQuery = userIsAdmin
           ? collection(db, 'invoices')
-          : query(collection(db, 'invoices'), where('userId', '==', user.uid));
+          : query(collection(db, 'invoices'), where('userId', '==', user.id));
         const invSnap = await getDocs(invQuery);
         if (!invSnap.empty) {
           setInvoices((prev) => mergeById(invSnap.docs.map((d) => d.data() as Invoice), prev));
@@ -755,7 +763,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       try {
         const evQuery = userIsAdmin
           ? collection(db, 'eventPlanningRequests')
-          : query(collection(db, 'eventPlanningRequests'), where('userId', '==', user.uid));
+          : query(collection(db, 'eventPlanningRequests'), where('userId', '==', user.id));
         const evSnap = await getDocs(evQuery);
         if (!evSnap.empty) {
           setEventPlanningRequests((prev) =>
@@ -768,20 +776,120 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         // Keep local event requests
       }
 
+      // Admin-only full operational queue hydration (still Firestore - Phase 3 will migrate)
       if (userIsAdmin) {
         try {
-          const setSnap = await getDocs(collection(db, 'settlements'));
-          if (!setSnap.empty) {
-            setSettlements((prev) =>
-              mergeById(setSnap.docs.map((d) => d.data() as Settlement), prev)
+          const allBookingsSnap = await getDocs(collection(db, 'bookings'));
+          if (!allBookingsSnap.empty) {
+            setBookings(
+              allBookingsSnap.docs
+                .map((d) => d.data() as Booking)
+                .sort((a, b) => (b.createdAtUtc || '').localeCompare(a.createdAtUtc || ''))
             );
           }
-          const supSnap = await getDocs(collection(db, 'supportEnquiries'));
-          if (!supSnap.empty) {
-            setSupportEnquiries((prev) =>
-              mergeById(supSnap.docs.map((d) => d.data() as SupportEnquiry), prev)
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allHistorySnap = await getDocs(collection(db, 'bookingHistory'));
+          if (!allHistorySnap.empty) {
+            setBookingHistory(
+              allHistorySnap.docs
+                .map((d) => d.data() as BookingStatusHistory)
+                .sort((a, b) => b.timestampUtc.localeCompare(a.timestampUtc))
             );
           }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allPaymentsSnap = await getDocs(collection(db, 'payments'));
+          if (!allPaymentsSnap.empty) {
+            setPayments(allPaymentsSnap.docs.map((d) => d.data() as Payment));
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allInvoicesSnap = await getDocs(collection(db, 'invoices'));
+          if (!allInvoicesSnap.empty) {
+            setInvoices(allInvoicesSnap.docs.map((d) => d.data() as Invoice));
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allSettlementsSnap = await getDocs(collection(db, 'settlements'));
+          if (!allSettlementsSnap.empty) {
+            setSettlements(
+              allSettlementsSnap.docs
+                .map((d) => d.data() as Settlement)
+                // Settlement may not have createdAtUtc - use updatedAtUtc as fallback
+                .sort((a, b) => {
+                  const aTime = (a as any).createdAtUtc || (a as any).updatedAtUtc || '';
+                  const bTime = (b as any).createdAtUtc || (b as any).updatedAtUtc || '';
+                  return bTime.localeCompare(aTime);
+                })
+            );
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allEventsSnap = await getDocs(collection(db, 'eventPlanningRequests'));
+          if (!allEventsSnap.empty) {
+            setEventPlanningRequests(
+              allEventsSnap.docs
+                .map((d) => d.data() as EventPlanningRequest)
+                .sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
+            );
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allReviewsSnap = await getDocs(collection(db, 'reviews'));
+          if (!allReviewsSnap.empty) {
+            setReviews(allReviewsSnap.docs.map((d) => d.data() as Review));
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allSupSnap = await getDocs(collection(db, 'supportEnquiries'));
+          if (!allSupSnap.empty) {
+            setSupportEnquiries(
+              allSupSnap.docs
+                .map((d) => d.data() as SupportEnquiry)
+                .sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
+            );
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
+          const allEmailSnap = await getDocs(collection(db, 'emailLogs'));
+          if (!allEmailSnap.empty) {
+            setEmailLogs(
+              allEmailSnap.docs
+                .map((d) => d.data() as EmailNotificationLog)
+                .sort((a, b) => b.sentAtUtc.localeCompare(a.sentAtUtc))
+                .slice(0, 100)
+            );
+          }
+        } catch {
+          // Keep existing
+        }
+
+        try {
           const allFaqSnap = await getDocs(collection(db, 'faqItems'));
           if (!allFaqSnap.empty) {
             setFaqItems(
@@ -790,14 +898,12 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
                 .sort((a, b) => a.order - b.order)
             );
           }
-          const allRevSnap = await getDocs(collection(db, 'reviews'));
-          if (!allRevSnap.empty) {
-            setReviews((prev) => mergeById(allRevSnap.docs.map((d) => d.data() as Review), prev));
-          }
         } catch {
-          // Non-fatal
+          // Keep existing
         }
       }
+    } catch (error) {
+      console.error('Error hydrating user:', error);
     } finally {
       setProfileLoading(false);
     }
@@ -805,12 +911,16 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     testFirestoreConnection();
-    void getRedirectResult(auth).catch(() => undefined);
-    const unsub = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
+    
+    // SUPABASE AUTH: Replace Firebase onAuthStateChanged with Supabase onAuthStateChange
+    const supabase = createClient();
+    
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setCurrentUser(session?.user ?? null);
       setAuthReady(true);
-      if (user) {
-        void hydrateSignedInUser(user);
+      if (session?.user) {
+        void hydrateSignedInUser(session.user);
       } else {
         setUserProfile(null);
         setFavouriteVenueIds([]);
@@ -818,7 +928,26 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         setProfileLoading(false);
       }
     });
-    return () => unsub();
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setCurrentUser(session?.user ?? null);
+      setAuthReady(true);
+      if (session?.user) {
+        void hydrateSignedInUser(session.user);
+      } else {
+        setUserProfile(null);
+        setFavouriteVenueIds([]);
+        setLinkedGuestBookingsCount(0);
+        setProfileLoading(false);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [hydrateSignedInUser]);
 
   // Hydrate local operational store & public Firestore collections asynchronously
@@ -926,22 +1055,28 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   // Derived user-scoped bookings & active wallet
+  // SUPABASE AUTH: Changed from currentUser.id to currentUser.id
   const userBookings = currentUser
-    ? bookings.filter((b) => b.userId === currentUser.uid)
+    ? bookings.filter((b) => b.userId === currentUser.id)
     : [];
 
   const wallet: Wallet | null = currentUser
-    ? walletsByUser[currentUser.uid] || {
+    ? walletsByUser[currentUser.id] || {
         id: 'primary',
-        userId: currentUser.uid,
+        userId: currentUser.id,
         balanceMinor: 0,
         currency: siteSettings.defaultCurrency,
-        providerAccountRef: `WAL-${currentUser.uid.slice(0, 8).toUpperCase()}`,
+        providerAccountRef: `WAL-${currentUser.id.slice(0, 8).toUpperCase()}`,
         updatedAtUtc: new Date().toISOString(),
       }
     : null;
 
-  // --- Auth actions ---
+  // --- Auth actions (SUPABASE) ---
+  
+  /**
+   * SUPABASE AUTH: Register new user with email/password
+   * Creates user in Supabase Auth + profiles in users & users_private tables
+   */
   const registerWithEmail = useCallback(async (payload: RegisterEmailPayload) => {
     const clean = sanitizeProfileFields({
       name: payload.name,
@@ -949,29 +1084,51 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       accountType: payload.accountType,
       companyName: payload.companyName,
     });
+    
+    // Store draft for hydration after verification
     pendingDraftRef.current = {
       name: clean.name,
       phone: clean.phone,
       accountType: clean.accountType,
       companyName: clean.companyName,
     };
-    const credential = await createUserWithEmailAndPassword(
-      auth,
-      payload.email.trim().toLowerCase(),
-      payload.password
-    );
-    await updateProfile(credential.user, { displayName: clean.name });
+
     try {
-      await sendEmailVerification(credential.user);
-    } catch {
-      // Verification can also be resent from /account
+      // SUPABASE AUTH: Use helper function which handles signup + metadata
+      await supabaseRegisterWithEmail({
+        name: clean.name,
+        email: payload.email,
+        password: payload.password,
+        phone: clean.phone,
+        accountType: clean.accountType,
+        companyName: clean.companyName,
+      });
+      
+      // Note: Supabase sends verification email automatically
+      // The user will be in auth.users but email_confirmed_at will be null until verified
+    } catch (error: any) {
+      // Map Supabase errors to user-friendly messages
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
     }
   }, []);
 
+  /**
+   * SUPABASE AUTH: Sign in with email/password
+   */
   const signInWithEmail = useCallback(async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+    try {
+      await supabaseSignInWithEmail(email, password);
+    } catch (error: any) {
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
+    }
   }, []);
 
+  /**
+   * SUPABASE AUTH: Sign in with Google OAuth
+   * Redirects to Google OAuth flow, then returns to /auth/callback
+   */
   const signInWithGoogle = useCallback(
     async (preferredAccountType?: AccountType, preferredCompanyName?: string) => {
       if (preferredAccountType) {
@@ -981,74 +1138,110 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           companyName: preferredAccountType === 'corporate' ? preferredCompanyName || '' : '',
         };
       }
+      
       try {
-        await signInWithPopup(auth, googleAuthProvider);
-      } catch (err) {
-        const code =
-          typeof err === 'object' && err !== null && 'code' in err
-            ? String((err as { code: unknown }).code)
-            : '';
-        const isTopLevelWindow =
-          typeof window !== 'undefined' && window.self === window.top;
-        if (code === 'auth/popup-blocked' && isTopLevelWindow) {
-          await signInWithRedirect(auth, googleAuthProvider);
-          return;
-        }
-        throw err;
+        // SUPABASE AUTH: Initiates OAuth redirect flow
+        await supabaseSignInWithGoogle(preferredAccountType, preferredCompanyName);
+        // User will be redirected to Google, then back to /auth/callback
+      } catch (error: any) {
+        const friendlyMessage = mapSupabaseAuthError(error);
+        throw new Error(friendlyMessage);
       }
     },
     []
   );
 
+  /**
+   * SUPABASE AUTH: Link Google account (currently not implemented - would need re-authentication flow)
+   * TODO: Implement account linking flow with Supabase
+   */
   const linkGoogleAccount = useCallback(async () => {
-    const user = auth.currentUser;
-    if (!user) throw new Error('You must be signed in to link a Google account.');
-    await linkWithPopup(user, googleAuthProvider);
-    await user.reload();
-    if (auth.currentUser) {
-      setCurrentUser(auth.currentUser);
-      await hydrateSignedInUser(auth.currentUser);
-    }
+    throw new Error('Account linking is not yet supported. Please contact support.');
+    // Note: Supabase account linking requires a different approach than Firebase
+    // Would need to use supabase.auth.linkIdentity() but this requires the user to
+    // go through the OAuth flow again while signed in
   }, [hydrateSignedInUser]);
 
+  /**
+   * SUPABASE AUTH: Resend verification email
+   */
   const resendVerificationEmail = useCallback(async () => {
-    const user = auth.currentUser;
-    if (!user) throw new Error('Please sign in first.');
-    await sendEmailVerification(user);
+    try {
+      await supabaseResendVerificationEmail();
+    } catch (error: any) {
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
+    }
   }, []);
 
+  /**
+   * SUPABASE AUTH: Refresh user verification status
+   * Checks if email has been verified since last check
+   */
   const refreshUserVerification = useCallback(async (): Promise<boolean> => {
-    const user = auth.currentUser;
-    if (!user) return false;
-    await user.reload();
-    const refreshed = auth.currentUser;
-    if (refreshed) {
-      setCurrentUser(refreshed);
-      if (refreshed.emailVerified) {
-        await refreshed.getIdToken(true);
-        await hydrateSignedInUser(refreshed);
-        return true;
-      }
+    const supabase = createClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    
+    if (error || !user) return false;
+    
+    const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
+    
+    if (emailVerified) {
+      setCurrentUser(user);
+      await hydrateSignedInUser(user);
+      return true;
     }
+    
     return false;
   }, [hydrateSignedInUser]);
 
+  /**
+   * SUPABASE AUTH: Send password reset email
+   */
   const sendPasswordReset = useCallback(async (email: string) => {
-    await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+    try {
+      await supabaseSendPasswordReset(email);
+    } catch (error: any) {
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
+    }
   }, []);
 
+  /**
+   * SUPABASE AUTH: Change user password (requires current password for re-authentication)
+   * Note: Supabase doesn't have a re-authenticate endpoint, so we validate by signing in
+   */
   const changeUserPassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    const user = auth.currentUser;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    
     if (!user || !user.email) {
       throw new Error('Please sign in with an email/password account to change your password.');
     }
-    const credential = EmailAuthProvider.credential(user.email, currentPassword);
-    await reauthenticateWithCredential(user, credential);
-    await updatePassword(user, newPassword);
+
+    // Validate current password by attempting to sign in
+    try {
+      await supabaseSignInWithEmail(user.email, currentPassword);
+    } catch (error: any) {
+      throw new Error('Current password is incorrect.');
+    }
+
+    // Update to new password
+    try {
+      await supabaseUpdatePassword(newPassword);
+    } catch (error: any) {
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
+    }
   }, []);
 
+  /**
+   * SUPABASE AUTH: Update user profile settings in Supabase users & users_private tables
+   */
   const updateUserProfileSettings = useCallback(async (patch: ProfileSettingsPatch) => {
-    const user = auth.currentUser;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    
     if (!user) throw new Error('You must be signed in to update settings.');
 
     const clean = sanitizeProfileFields({
@@ -1063,9 +1256,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       throw new Error('Company name is required for Corporate accounts.');
     }
 
-    await updateProfile(user, { displayName: clean.name });
+    const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
 
-    if (!user.emailVerified) {
+    if (!emailVerified) {
+      // For unverified users, store in draft and update local state only
       pendingDraftRef.current = clean;
       setUserProfile((prev) =>
         prev
@@ -1082,41 +1276,42 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       return;
     }
 
-    const publicRef = doc(db, 'users', user.uid);
-    const privateRef = doc(db, 'users', user.uid, 'private', 'info');
-
-    const publicPayload: Record<string, unknown> = {
-      uid: user.uid,
+    // SUPABASE AUTH: Update public profile in users table
+    const publicPayload = {
       name: clean.name,
-      accountType: clean.accountType,
+      account_type: clean.accountType,
+      company_name: clean.accountType === 'corporate' ? clean.companyName : null,
     };
-    if (clean.accountType === 'corporate' && clean.companyName) {
-      publicPayload.companyName = clean.companyName;
-    }
-
-    const privatePayload: Record<string, unknown> = {
-      uid: user.uid,
-      email: (user.email || '').toLowerCase(),
-      googleLinked: isGoogleLinkedOnUser(user),
-      emailVerified: true,
-      promotionalEmailsOptIn: Boolean(patch.promotionalEmailsOptIn),
-    };
-    if (clean.phone) privatePayload.phone = clean.phone;
 
     try {
-      await setDoc(publicRef, publicPayload);
+      await supabase
+        .from('users')
+        .update(publicPayload)
+        .eq('id', user.id);
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      console.error('Failed to update public profile:', err);
+      throw new Error('Failed to update profile. Please try again.');
     }
+
+    // SUPABASE AUTH: Update private profile in users_private table
+    const privatePayload = {
+      phone: clean.phone || null,
+      promotional_emails_opt_in: Boolean(patch.promotionalEmailsOptIn),
+    };
 
     try {
-      await setDoc(privateRef, privatePayload);
+      await supabase
+        .from('users_private')
+        .update(privatePayload)
+        .eq('id', user.id);
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/private/info`);
+      console.error('Failed to update private profile:', err);
+      throw new Error('Failed to update profile. Please try again.');
     }
 
+    // Update local state
     setUserProfile((prev) => ({
-      uid: user.uid,
+      uid: user.id,
       email: (user.email || '').toLowerCase(),
       name: clean.name,
       phone: clean.phone,
@@ -1129,13 +1324,21 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     }));
   }, []);
 
+  /**
+   * Toggle venue favourite status (still using Firestore - Phase 3 will migrate)
+   * But updated to work with Supabase user
+   */
   const toggleFavouriteVenue = useCallback(
     async (venueId: string): Promise<FavouriteToggleResult> => {
-      const user = auth.currentUser;
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      
       if (!user) return 'requires_auth';
-      if (!user.emailVerified) return 'requires_verification';
+      
+      const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
+      if (!emailVerified) return 'requires_verification';
 
-      const favRef = doc(db, 'users', user.uid, 'favourites', venueId);
+      const favRef = doc(db, 'users', user.id, 'favourites', venueId);
       const alreadySaved = favouriteVenueIds.includes(venueId);
 
       if (alreadySaved) {
@@ -1147,13 +1350,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           handleFirestoreError(
             err,
             OperationType.DELETE,
-            `users/${user.uid}/favourites/${venueId}`
+            `users/${user.id}/favourites/${venueId}`
           );
         }
       } else {
         const payload = {
           id: venueId,
-          userId: user.uid,
+          userId: user.id,
           venueId,
           createdAtUtc: new Date().toISOString(),
         };
@@ -1165,7 +1368,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           handleFirestoreError(
             err,
             OperationType.CREATE,
-            `users/${user.uid}/favourites/${venueId}`
+            `users/${user.id}/favourites/${venueId}`
           );
         }
       }
@@ -1173,9 +1376,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [favouriteVenueIds]
   );
 
+  /**
+   * SUPABASE AUTH: Sync and link guest bookings to authenticated user
+   * Links bookings made as guest (by email) to the now-verified user account
+   */
   const syncAndLinkGuestBookings = useCallback(async (): Promise<number> => {
-    const user = auth.currentUser;
-    if (!user || !user.emailVerified || !user.email) return 0;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) return 0;
+    
+    const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
+    if (!emailVerified || !user.email) return 0;
 
     const normalizedEmail = user.email.trim().toLowerCase();
     let newlyLinked = 0;
@@ -1184,7 +1396,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       prev.map((bk) => {
         if ((!bk.userId || bk.userId === '') && bk.guestEmail.toLowerCase() === normalizedEmail) {
           newlyLinked++;
-          return { ...bk, userId: user.uid };
+          return { ...bk, userId: user.id };
         }
         return bk;
       })
@@ -1198,7 +1410,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       );
       const unlinkedSnap = await getDocs(unlinkedQuery);
       for (const bookingDoc of unlinkedSnap.docs) {
-        await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.uid });
+        await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.id });
         newlyLinked++;
       }
     } catch {
@@ -1211,9 +1423,17 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     return newlyLinked;
   }, []);
 
+  /**
+   * SUPABASE AUTH: Sign out current user
+   */
   const signOutUser = useCallback(async () => {
     pendingDraftRef.current = null;
-    await firebaseSignOut(auth);
+    try {
+      await supabaseSignOut();
+    } catch (error: any) {
+      const friendlyMessage = mapSupabaseAuthError(error);
+      throw new Error(friendlyMessage);
+    }
   }, []);
 
   // --- Booking Request Submission ---
@@ -1227,7 +1447,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const nowIso = new Date().toISOString();
       const bookingId = generateSecureToken('id');
       const reference = generateBookingReference();
-      const verifiedUid = currentUser?.emailVerified ? currentUser.uid : '';
+      // SUPABASE AUTH: Use userProfile.emailVerified and currentUser.id
+      const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : '';
 
       const booking: Booking = {
         id: bookingId,
@@ -1553,7 +1774,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         customerName: booking.guestName,
         customerEmail: booking.guestEmail,
         companyName:
-          currentUser && booking.userId === currentUser.uid
+          currentUser && booking.userId === currentUser.id
             ? userProfile?.companyName
             : undefined,
         lineItems: [
@@ -1618,7 +1839,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         currency: invoice.currency,
       });
 
-      if (currentUser?.emailVerified) {
+      if (userProfile?.emailVerified) {
         try {
           await setDoc(doc(db, 'bookings', confirmedBooking.id), stripUndefined({ ...confirmedBooking }));
           await setDoc(
@@ -1700,7 +1921,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       await runGuestGuard('event_planning_request', input.honeypot);
 
       const nowIso = new Date().toISOString();
-      const verifiedUid = currentUser?.emailVerified ? currentUser.uid : '';
+      // SUPABASE AUTH: Safely get user ID only if verified
+      const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : '';
       const request: EventPlanningRequest = {
         id: generateSecureToken('id'),
         reference: generateEventRequestReference(),
@@ -1808,7 +2030,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (!siteSettings.walletEnabled) {
         throw new Error('Wallet is currently disabled in site settings.');
       }
-      if (!currentUser || !currentUser.emailVerified) {
+      // SUPABASE AUTH: Check both currentUser and emailVerified from userProfile
+      if (!currentUser || !userProfile?.emailVerified) {
         throw new Error('Please sign in and verify your email to fund your wallet.');
       }
       if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
@@ -1817,12 +2040,12 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       const cleanAmount = Math.round(amountMinor);
       const nowIso = new Date().toISOString();
-      const currentWallet: Wallet = walletsByUser[currentUser.uid] || {
+      const currentWallet: Wallet = walletsByUser[currentUser.id] || {
         id: 'primary',
-        userId: currentUser.uid,
+        userId: currentUser.id,
         balanceMinor: 0,
         currency: siteSettings.defaultCurrency,
-        providerAccountRef: `WAL-${currentUser.uid.slice(0, 8).toUpperCase()}`,
+        providerAccountRef: `WAL-${currentUser.id.slice(0, 8).toUpperCase()}`,
         updatedAtUtc: nowIso,
       };
 
@@ -1835,7 +2058,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const tx: WalletTransaction = {
         id: generateSecureToken('tx'),
         walletId: nextWallet.id,
-        userId: currentUser.uid,
+        userId: currentUser.id,
         type: 'funding',
         amountMinor: cleanAmount,
         currency: nextWallet.currency,
@@ -1845,13 +2068,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         createdAtUtc: nowIso,
       };
 
-      setWalletsByUser((prev) => ({ ...prev, [currentUser.uid]: nextWallet }));
+      setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: nextWallet }));
       setWalletTransactions((prev) => [tx, ...prev]);
 
       try {
-        await setDoc(doc(db, 'users', currentUser.uid, 'wallet', 'primary'), nextWallet);
+        await setDoc(doc(db, 'users', currentUser.id, 'wallet', 'primary'), nextWallet);
         await setDoc(
-          doc(db, 'users', currentUser.uid, 'walletTransactions', tx.id),
+          doc(db, 'users', currentUser.id, 'walletTransactions', tx.id),
           stripUndefined({ ...tx })
         );
       } catch {
@@ -1868,7 +2091,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (!siteSettings.walletEnabled) {
         throw new Error('Wallet payments are currently disabled.');
       }
-      if (!currentUser || !currentUser.emailVerified) {
+      // SUPABASE AUTH: Check both currentUser and emailVerified from userProfile
+      if (!currentUser || !userProfile?.emailVerified) {
         throw new Error('Please sign in with a verified email to pay using your wallet.');
       }
       const booking = bookings.find((b) => b.id === bookingId);
@@ -1876,7 +2100,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         throw new Error('This booking is not eligible for wallet payment.');
       }
 
-      const activeWallet = walletsByUser[currentUser.uid];
+      const activeWallet = walletsByUser[currentUser.id];
       if (!activeWallet || activeWallet.balanceMinor < booking.amountDueMinor) {
         throw new Error('Insufficient wallet balance. Please fund your wallet first.');
       }
@@ -1899,7 +2123,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         const tx: WalletTransaction = {
           id: generateSecureToken('tx'),
           walletId: nextWallet.id,
-          userId: currentUser.uid,
+          userId: currentUser.id,
           type: 'booking_payment',
           amountMinor: booking.amountDueMinor,
           currency: booking.currency,
@@ -1909,13 +2133,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           description: `Booking payment for ${booking.venueName} (${booking.reference})`,
           createdAtUtc: nowIso,
         };
-        setWalletsByUser((prev) => ({ ...prev, [currentUser.uid]: nextWallet }));
+        setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: nextWallet }));
         setWalletTransactions((prev) => [tx, ...prev]);
 
         try {
-          await setDoc(doc(db, 'users', currentUser.uid, 'wallet', 'primary'), nextWallet);
+          await setDoc(doc(db, 'users', currentUser.id, 'wallet', 'primary'), nextWallet);
           await setDoc(
-            doc(db, 'users', currentUser.uid, 'walletTransactions', tx.id),
+            doc(db, 'users', currentUser.id, 'walletTransactions', tx.id),
             stripUndefined({ ...tx })
           );
         } catch {
@@ -1984,7 +2208,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         )
       );
 
-      if (currentUser?.emailVerified) {
+      if (userProfile?.emailVerified) {
         try {
           await setDoc(doc(db, 'reviews', review.id), stripUndefined({ ...review }));
         } catch {
@@ -2071,7 +2295,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       setSupportEnquiries((prev) => [enquiry, ...prev]);
 
-      if (currentUser?.emailVerified) {
+      if (userProfile?.emailVerified) {
         try {
           await setDoc(
             doc(db, 'supportEnquiries', enquiry.id),
@@ -2225,7 +2449,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         invoices,
         wallet,
         walletTransactions: currentUser
-          ? walletTransactions.filter((t) => t.userId === currentUser.uid)
+          ? walletTransactions.filter((t) => t.userId === currentUser.id)
           : [],
         settlements,
         eventPlanningRequests,
