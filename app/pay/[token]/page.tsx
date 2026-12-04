@@ -66,7 +66,7 @@ export default function TokenisedPaymentPage({
   const isPaid = payment.status === 'succeeded' && booking.status === 'confirmed' && Boolean(activeInvoice);
   const canUseWallet =
     siteSettings.walletEnabled &&
-    Boolean(currentUser?.emailVerified) &&
+    Boolean(currentUser?.email_confirmed_at) &&
     Boolean(wallet && wallet.balanceMinor >= payment.amountMinor);
 
   const handleGatewayCheckout = async () => {

@@ -59,7 +59,7 @@ export default function AccountBookingsDashboardPage() {
       subtitle="Track your venue booking requests, complete payment on approved bookings, download PDF invoices, and leave Verified reviews."
     >
       {/* Verified-Email Guest Booking Sync Action */}
-      {currentUser?.emailVerified && (
+      {currentUser?.email_confirmed_at && (
         <div className="rounded-2xl bg-surface-teal/70 p-4 sm:p-5 border border-brand-teal/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <p className="text-sm font-bold text-brand-navy">

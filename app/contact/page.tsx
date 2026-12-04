@@ -10,7 +10,7 @@ import { SupportEnquiry } from '@/src/types/domain';
 export default function ContactPage() {
   const { siteSettings, userProfile, currentUser, submitSupportEnquiry } = useDecompress();
 
-  const [name, setName] = useState(userProfile?.name || currentUser?.displayName || '');
+  const [name, setName] = useState(userProfile?.name || (currentUser?.user_metadata?.name as string) || '');
   const [email, setEmail] = useState(userProfile?.email || currentUser?.email || '');
   const [phone, setPhone] = useState(userProfile?.phone || '');
   const [bookingReference, setBookingReference] = useState('');
