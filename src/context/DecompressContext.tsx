@@ -623,14 +623,42 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         setFavouriteVenueIds([]);
       }
 
-      // PHASE 3: Load or initialize wallet from Supabase
+      // PHASE 3: Load or initialize wallet from Supabase via server API (falls back to direct read/local mirror)
       try {
-        const loadedWallet = await SupabaseData.getWallet(user.id);
+        let loadedWallet: Wallet | null = null;
+        let remoteTx: WalletTransaction[] = [];
+
+        if (typeof window !== 'undefined') {
+          try {
+            const res = await fetch('/api/wallet', { method: 'GET' });
+            if (res.ok) {
+              const payload = (await res.json()) as {
+                wallet?: Wallet | null;
+                transactions?: WalletTransaction[];
+              };
+              loadedWallet = payload.wallet ?? null;
+              remoteTx = Array.isArray(payload.transactions) ? payload.transactions : [];
+            }
+          } catch {
+            // Fall through to direct Supabase read
+          }
+        }
+
+        if (!loadedWallet) {
+          loadedWallet = await SupabaseData.getWallet(user.id);
+          if (remoteTx.length === 0) {
+            remoteTx = await SupabaseData.getWalletTransactions(user.id);
+          }
+        }
+
         if (loadedWallet) {
-          setWalletsByUser((prev) => ({ ...prev, [user.id]: loadedWallet }));
+          setWalletsByUser((prev) => ({ ...prev, [user.id]: loadedWallet! }));
         } else {
           const initialWallet: Wallet = {
-            id: 'primary',
+            id:
+              typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : generateSecureToken('wal'),
             userId: user.id,
             balanceMinor: 0,
             currency: 'NGN',
@@ -640,14 +668,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           setWalletsByUser((prev) =>
             prev[user.id] ? prev : { ...prev, [user.id]: initialWallet }
           );
-          try {
-            await SupabaseData.upsertWallet(initialWallet);
-          } catch {
-            // Keep local mirror if rules/offline block
-          }
         }
 
-        const remoteTx = await SupabaseData.getWalletTransactions(user.id);
         if (remoteTx.length > 0) {
           setWalletTransactions((prev) =>
             mergeById(remoteTx, prev).sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
@@ -1863,8 +1885,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       const cleanAmount = Math.round(amountMinor);
       const nowIso = new Date().toISOString();
+      const providerRef = `FND-${generateSecureToken('tx').slice(-8).toUpperCase()}`;
+      const description = 'Wallet funding via fintech provider (Sandbox)';
       const currentWallet: Wallet = walletsByUser[currentUser.id] || {
-        id: 'primary',
+        id:
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : generateSecureToken('wal'),
         userId: currentUser.id,
         balanceMinor: 0,
         currency: siteSettings.defaultCurrency,
@@ -1872,13 +1899,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         updatedAtUtc: nowIso,
       };
 
-      const nextWallet: Wallet = {
+      let nextWallet: Wallet = {
         ...currentWallet,
         balanceMinor: currentWallet.balanceMinor + cleanAmount,
         updatedAtUtc: nowIso,
       };
 
-      const tx: WalletTransaction = {
+      let tx: WalletTransaction = {
         id: generateSecureToken('tx'),
         walletId: nextWallet.id,
         userId: currentUser.id,
@@ -1886,21 +1913,55 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         amountMinor: cleanAmount,
         currency: nextWallet.currency,
         status: 'succeeded',
-        providerReference: `FND-${generateSecureToken('tx').slice(-8).toUpperCase()}`,
-        description: 'Wallet funding via fintech provider (Sandbox)',
+        providerReference: providerRef,
+        description,
         createdAtUtc: nowIso,
       };
 
+      let syncedViaApi = false;
+      if (typeof window !== 'undefined') {
+        try {
+          const res = await fetch('/api/wallet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'fund',
+              amountMinor: cleanAmount,
+              currency: currentWallet.currency,
+              providerReference: providerRef,
+              description,
+            }),
+          });
+          if (res.ok) {
+            const payload = (await res.json()) as {
+              wallet?: Wallet;
+              transaction?: WalletTransaction;
+            };
+            if (payload.wallet) nextWallet = payload.wallet;
+            if (payload.transaction) tx = payload.transaction;
+            syncedViaApi = true;
+          }
+        } catch {
+          // Fall back to direct Supabase/local mirror
+        }
+      }
+
+      if (!syncedViaApi) {
+        try {
+          const persistedWallet = await SupabaseData.upsertWallet(nextWallet);
+          if (persistedWallet) {
+            nextWallet = persistedWallet;
+            tx = { ...tx, walletId: persistedWallet.id };
+          }
+          const persistedTx = await SupabaseData.createWalletTransaction(stripUndefined(tx));
+          if (persistedTx) tx = persistedTx;
+        } catch {
+          // Local wallet mirror kept in sync
+        }
+      }
+
       setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: nextWallet }));
       setWalletTransactions((prev) => [tx, ...prev]);
-
-      try {
-        await SupabaseData.upsertWallet(nextWallet);
-        const { id, createdAtUtc, ...txData } = tx;
-        await SupabaseData.createWalletTransaction(stripUndefined(txData));
-      } catch {
-        // Local wallet mirror kept in sync
-      }
 
       return tx;
     },
@@ -1935,12 +1996,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const result = await completePaymentCheckout(payment.guestPayToken, 'wallet');
       if (!result.duplicate) {
         const nowIso = new Date().toISOString();
-        const nextWallet: Wallet = {
+        const description = `Booking payment for ${booking.venueName} (${booking.reference})`;
+        let nextWallet: Wallet = {
           ...activeWallet,
           balanceMinor: activeWallet.balanceMinor - booking.amountDueMinor,
           updatedAtUtc: nowIso,
         };
-        const tx: WalletTransaction = {
+        let tx: WalletTransaction = {
           id: generateSecureToken('tx'),
           walletId: nextWallet.id,
           userId: currentUser.id,
@@ -1950,19 +2012,55 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           status: 'succeeded',
           providerReference: payment.providerReference,
           bookingReference: booking.reference,
-          description: `Booking payment for ${booking.venueName} (${booking.reference})`,
+          description,
           createdAtUtc: nowIso,
         };
+
+        let syncedViaApi = false;
+        if (typeof window !== 'undefined') {
+          try {
+            const res = await fetch('/api/wallet', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'debit',
+                amountMinor: booking.amountDueMinor,
+                currency: booking.currency,
+                providerReference: payment.providerReference,
+                bookingReference: booking.reference,
+                description,
+              }),
+            });
+            if (res.ok) {
+              const payload = (await res.json()) as {
+                wallet?: Wallet;
+                transaction?: WalletTransaction;
+              };
+              if (payload.wallet) nextWallet = payload.wallet;
+              if (payload.transaction) tx = payload.transaction;
+              syncedViaApi = true;
+            }
+          } catch {
+            // Fall back to direct Supabase/local mirror
+          }
+        }
+
+        if (!syncedViaApi) {
+          try {
+            const persistedWallet = await SupabaseData.upsertWallet(nextWallet);
+            if (persistedWallet) {
+              nextWallet = persistedWallet;
+              tx = { ...tx, walletId: persistedWallet.id };
+            }
+            const persistedTx = await SupabaseData.createWalletTransaction(stripUndefined(tx));
+            if (persistedTx) tx = persistedTx;
+          } catch {
+            // Non-fatal
+          }
+        }
+
         setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: nextWallet }));
         setWalletTransactions((prev) => [tx, ...prev]);
-
-        try {
-          await SupabaseData.upsertWallet(nextWallet);
-          const { id, createdAtUtc, ...txData } = tx;
-          await SupabaseData.createWalletTransaction(stripUndefined(txData));
-        } catch {
-          // Non-fatal
-        }
       }
 
       return { booking: result.booking, invoice: result.invoice };

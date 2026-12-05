@@ -119,6 +119,13 @@ export async function removeFavourite(userId: string, venueId: string) {
   if (error) throw error;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(value?: string | null): value is string {
+  return Boolean(value && UUID_REGEX.test(value));
+}
+
 // ============================================================================
 // WALLETS & TRANSACTIONS
 // ============================================================================
@@ -128,34 +135,42 @@ export async function removeFavourite(userId: string, venueId: string) {
  */
 export async function getWallet(userId: string): Promise<Wallet | null> {
   const supabase = createClient();
-  
+
   const { data, error } = await supabase
     .from('wallets')
     .select('*')
     .eq('user_id', userId)
-    .eq('wallet_type', 'primary')
-    .single();
+    .maybeSingle();
 
   if (error) {
-    if (error.code === 'PGRST116') return null; // Not found
     console.error('Error fetching wallet:', error);
     return null;
   }
 
-  return data as Wallet;
+  return fromDatabase<Wallet>(data);
 }
 
 /**
  * Create or update wallet
  */
-export async function upsertWallet(wallet: Wallet) {
+export async function upsertWallet(wallet: Wallet): Promise<Wallet | null> {
   const supabase = createClient();
-  
-  const { error } = await supabase
+
+  const { id, updatedAtUtc, ...walletData } = wallet;
+  const dbWallet = toDatabase(walletData);
+  dbWallet.updated_at = updatedAtUtc || new Date().toISOString();
+  if (isUuid(id)) {
+    dbWallet.id = id;
+  }
+
+  const { data, error } = await supabase
     .from('wallets')
-    .upsert(wallet, { onConflict: 'user_id,wallet_type' });
+    .upsert(dbWallet, { onConflict: 'user_id' })
+    .select()
+    .single();
 
   if (error) throw error;
+  return fromDatabase<Wallet>(data);
 }
 
 /**
@@ -163,7 +178,7 @@ export async function upsertWallet(wallet: Wallet) {
  */
 export async function getWalletTransactions(userId: string): Promise<WalletTransaction[]> {
   const supabase = createClient();
-  
+
   const { data, error } = await supabase
     .from('wallet_transactions')
     .select('*')
@@ -175,20 +190,23 @@ export async function getWalletTransactions(userId: string): Promise<WalletTrans
     return [];
   }
 
-  return data as WalletTransaction[];
+  return fromDatabaseArray<WalletTransaction>(data);
 }
 
 /**
  * Create a wallet transaction
  */
-export async function createWalletTransaction(transaction: Partial<WalletTransaction>) {
+export async function createWalletTransaction(
+  transaction: Partial<WalletTransaction>
+): Promise<WalletTransaction | null> {
   const supabase = createClient();
-  
+
   const { id, createdAtUtc, ...txData } = transaction;
   const dbTransaction = toDatabase(txData);
-  
-  if (id) dbTransaction.id = id;
-  
+  if (isUuid(id)) {
+    dbTransaction.id = id;
+  }
+
   const { data, error } = await supabase
     .from('wallet_transactions')
     .insert(dbTransaction)
