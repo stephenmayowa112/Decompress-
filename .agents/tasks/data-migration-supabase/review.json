@@ -1,0 +1,33 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "blocker",
+      "title": "Snake_case / camelCase Schema Mismatch",
+      "file": "src/lib/supabase/data.ts",
+      "lines": "all functions",
+      "evidence": "Database schema uses snake_case (user_id, created_at, venue_id) but TypeScript uses camelCase (userId, createdAtUtc, venueId). No transformation layer exists.",
+      "consequence": "Insert operations will fail - database rejects camelCase field names. Read operations return snake_case data that doesn't match TypeScript interfaces, causing undefined values.",
+      "correction": "Add case transformation layer: convert camelCase → snake_case before inserts/updates and snake_case → camelCase after selects. Consider using 'humps' library or manual transformation in each data layer function."
+    },
+    {
+      "severity": "blocker",
+      "title": "Type Safety Violation in Create Operations",
+      "file": "src/context/DecompressContext.tsx",
+      "lines": "1349, 1380, 1491, 1702, 1778, 1896, 1957, 2028, 2100",
+      "evidence": "Objects with id and createdAtUtc fields are passed to functions expecting Omit<T, 'id' | 'created_at' | 'updated_at'> using type assertions: `stripUndefined({ ...booking }) as Omit<Booking, 'id' | 'created_at' | 'updated_at'>`",
+      "consequence": "Runtime objects contain fields that type system claims are absent. Type safety compromised. May conflict with database auto-generated IDs.",
+      "correction": "Either destructure to remove excluded fields before passing: `const { id, createdAtUtc, ...data } = booking; await createBooking(data)`, or update data layer signatures to accept optional id: `Omit<T, 'created_at' | 'updated_at'> & { id?: string }`"
+    },
+    {
+      "severity": "blocker",
+      "title": "Missing Field Name Mapping for Date Column",
+      "file": "src/context/DecompressContext.tsx",
+      "lines": "1319",
+      "evidence": "Booking object has `date: input.date` but database schema expects `event_date DATE NOT NULL`",
+      "consequence": "Insert will fail - field 'date' doesn't exist in bookings table.",
+      "correction": "Add field mapping in data layer to transform date ↔ event_date, or update Booking interface to use eventDate."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\USER\\OneDrive\\Desktop\\decompress\\Decompress-\\.agents\\tasks\\data-migration-supabase\\review.md"
+}

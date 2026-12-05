@@ -184,12 +184,6 @@ export function HomeClient() {
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Mobile directional left scrim + desktop centered navy scrim */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#071D35]/92 via-[#0A2947]/72 to-[#0A2947]/25 sm:hidden" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#071D35]/55 via-transparent to-[#071D35]/78 sm:hidden" />
-          <div className="hidden sm:block absolute inset-0 bg-gradient-to-b from-brand-navy/52 via-brand-navy/30 to-brand-navy/70" />
-          <div className="hidden sm:block absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,59,96,0.34)_0%,transparent_72%)]" />
         </div>
 
         {/* Main Hero Foreground Content */}
@@ -200,6 +194,13 @@ export function HomeClient() {
             transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
             className="mx-auto max-w-[820px]"
           >
+            {/* Text Content with Localized Background Overlay */}
+            <div className="relative">
+              {/* Background overlay only behind text */}
+              <div className="absolute inset-0 -mx-4 -my-6 sm:-mx-8 sm:-my-10 bg-gradient-to-br from-brand-navy/85 via-brand-navy/75 to-brand-navy/70 sm:from-brand-navy/80 sm:via-brand-navy/70 sm:to-brand-navy/60 backdrop-blur-md rounded-2xl sm:rounded-3xl" />
+              
+              {/* Text content */}
+              <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
             <h1 className="text-[2.1rem] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.06] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
               <span className="inline sm:block sm:min-h-[1.12em] sm:overflow-hidden">
                 <AnimatePresence mode="wait">
@@ -262,6 +263,8 @@ export function HomeClient() {
                   <Calendar className="h-4 w-4 text-[#2CE6DC] shrink-0 sm:hidden" aria-hidden="true" />
                   <span>Plan an Event</span>
                 </BrandLinkButton>
+              </div>
+            </div>
               </div>
             </div>
 
