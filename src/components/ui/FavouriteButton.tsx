@@ -56,17 +56,17 @@ export function FavouriteButton({
         aria-label={isSaved ? `Remove ${venueName} from favourites` : `Save ${venueName} to favourites`}
         title={isSaved ? 'Saved in favourites' : 'Save to favourites'}
         className={cn(
-          'inline-flex items-center justify-center gap-1.5 rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal disabled:opacity-60',
-          compact ? 'h-10 w-10 bg-white/95 border-brand-navy/15 shadow-sm' : 'min-h-[44px] px-3.5 py-2 text-sm font-semibold bg-white border-brand-navy/15',
+          'inline-flex items-center justify-center gap-2 rounded-xl border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal focus-visible:ring-offset-1 disabled:opacity-60',
+          compact ? 'h-11 w-11 bg-white/95 backdrop-blur-sm border-brand-navy/15 shadow-md hover:shadow-lg' : 'min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-white border-brand-navy/15',
           isSaved
-            ? 'text-brand-coral-text border-brand-coral/40 bg-white'
-            : 'text-brand-navy hover:bg-surface-teal'
+            ? 'text-brand-coral-text border-brand-coral/40 bg-white hover:bg-red-50'
+            : 'text-brand-navy hover:bg-surface-teal hover:border-brand-teal/30'
         )}
       >
         <Heart
           className={cn(
-            'h-4 w-4 shrink-0 transition-transform',
-            isSaved ? 'fill-brand-coral text-brand-coral' : 'text-brand-navy/75'
+            'h-5 w-5 shrink-0 transition-all duration-200',
+            isSaved ? 'fill-brand-coral text-brand-coral scale-110' : 'text-brand-navy/75'
           )}
         />
         {!compact && <span className="whitespace-nowrap">{isSaved ? 'Saved' : 'Save Venue'}</span>}
@@ -74,7 +74,7 @@ export function FavouriteButton({
       {notice && (
         <span
           role="status"
-          className="mt-1 rounded-lg bg-brand-navy px-2.5 py-1 text-[11px] font-medium text-white shadow-sm whitespace-nowrap"
+          className="mt-2 rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-medium text-white shadow-lg whitespace-nowrap animate-in fade-in slide-in-from-top-1 duration-200"
         >
           {notice}
         </span>

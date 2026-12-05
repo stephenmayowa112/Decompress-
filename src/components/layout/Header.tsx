@@ -102,7 +102,7 @@ export function Header() {
         <nav
           id="mobile-nav-drawer"
           aria-label="Mobile Navigation"
-          className="md:hidden border-t border-brand-navy/10 bg-white px-4 py-4 space-y-1.5 shadow-[0_16px_32px_rgba(18,59,96,0.08)]"
+          className="md:hidden border-t border-brand-navy/8 bg-white px-4 py-4 space-y-1.5 shadow-[0_16px_32px_rgba(18,59,96,0.08)] animate-in slide-in-from-top-2 duration-200"
         >
           {NAV_LINKS.map((link) => {
             const isActive =
@@ -113,7 +113,7 @@ export function Header() {
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  'flex items-center min-h-[44px] px-3.5 rounded-2xl text-base font-medium text-brand-navy/80 hover:bg-surface-teal hover:text-brand-navy transition-colors',
+                  'flex items-center min-h-[44px] px-4 rounded-xl text-base font-medium text-brand-navy/80 hover:bg-surface-teal hover:text-brand-navy transition-all duration-150',
                   isActive && 'bg-surface-teal text-brand-navy font-semibold'
                 )}
               >
@@ -121,11 +121,11 @@ export function Header() {
               </Link>
             );
           })}
-          <div className="pt-2.5">
+          <div className="pt-3">
             <Link
               href="/experiences"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex w-full items-center justify-center min-h-[50px] px-4 py-3 text-lg font-semibold text-brand-navy bg-gradient-to-b from-[#EBC558] via-[#D8A31E] to-[#C28D12] hover:from-[#F0CD68] hover:via-[#DFAC26] hover:to-[#CA9415] active:from-[#C99517] active:to-[#B5820D] border border-[#F4D97E]/70 rounded-2xl shadow-[0_6px_18px_rgba(194,141,18,0.34)] transition-all"
+              className="flex w-full items-center justify-center min-h-[50px] px-5 py-3 text-lg font-semibold text-brand-navy bg-gradient-to-b from-[#EBC558] via-[#D8A31E] to-[#C28D12] hover:from-[#F0CD68] hover:via-[#DFAC26] hover:to-[#CA9415] active:from-[#C99517] active:to-[#B5820D] border border-[#F4D97E]/70 rounded-2xl shadow-[0_6px_18px_rgba(194,141,18,0.34)] transition-all duration-200"
             >
               Explore Experiences
             </Link>
