@@ -196,8 +196,8 @@ export function HomeClient() {
           >
             {/* Text Content with Localized Background Overlay */}
             <div className="relative">
-              {/* Background overlay only behind text */}
-              <div className="absolute inset-0 -mx-4 -my-6 sm:-mx-8 sm:-my-10 bg-gradient-to-br from-brand-navy/85 via-brand-navy/75 to-brand-navy/70 sm:from-brand-navy/80 sm:via-brand-navy/70 sm:to-brand-navy/60 backdrop-blur-md rounded-2xl sm:rounded-3xl" />
+              {/* Background overlay only behind text - reduced opacity */}
+              <div className="absolute inset-0 -mx-4 -my-6 sm:-mx-8 sm:-my-10 bg-gradient-to-br from-brand-navy/50 via-brand-navy/45 to-brand-navy/40 sm:from-brand-navy/48 sm:via-brand-navy/42 sm:to-brand-navy/36 backdrop-blur-md rounded-2xl sm:rounded-3xl" />
               
               {/* Text content */}
               <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
