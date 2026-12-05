@@ -13,10 +13,12 @@ import {
   CheckCircle2,
   ShieldCheck,
   ArrowLeft,
+  UserPlus,
 } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { AccountType } from '@/src/types/domain';
 import { BrandButton } from '@/src/components/ui/Button';
+import { GoogleIcon } from '@/src/components/ui/GoogleIcon';
 import { getSafeRedirectPath, mapAuthErrorMessage } from '@/src/lib/auth-helpers';
 
 export function RegisterClient() {
@@ -233,7 +235,8 @@ export function RegisterClient() {
             onClick={handleGoogleSignUp}
             className="w-full"
           >
-            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
+            <GoogleIcon />
+            <span>{googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}</span>
           </BrandButton>
           <p className="text-xs text-brand-navy/65 text-center leading-relaxed">
             Instant registration with verified email and Google profile details.
@@ -367,7 +370,8 @@ export function RegisterClient() {
             disabled={submitting || googleSubmitting}
             className="w-full"
           >
-            {submitting ? 'Creating account...' : 'Create Account with Email'}
+            <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{submitting ? 'Creating account...' : 'Create Account with Email'}</span>
           </BrandButton>
         </form>
 

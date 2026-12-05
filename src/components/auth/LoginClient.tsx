@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton } from '@/src/components/ui/Button';
+import { GoogleIcon } from '@/src/components/ui/GoogleIcon';
 import { getSafeRedirectPath, mapAuthErrorMessage } from '@/src/lib/auth-helpers';
 
 export function LoginClient() {
@@ -159,7 +160,8 @@ export function LoginClient() {
             onClick={handleGoogleSignIn}
             className="w-full"
           >
-            {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
+            <GoogleIcon />
+            <span>{googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}</span>
           </BrandButton>
           <p className="text-xs text-brand-navy/65 text-center leading-relaxed">
             Fast one-tap access using your Google account. Google pre-fills your name and verified
@@ -240,7 +242,8 @@ export function LoginClient() {
               disabled={submitting || googleSubmitting}
               className="w-full"
             >
-              {submitting ? 'Signing in...' : 'Sign In with Email'}
+              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{submitting ? 'Signing in...' : 'Sign In with Email'}</span>
             </BrandButton>
           </form>
         ) : (

@@ -13,11 +13,14 @@ import {
   CheckCircle2,
   Building2,
   User,
+  UserPlus,
+  Mail,
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
+import { GoogleIcon } from '@/src/components/ui/GoogleIcon';
 import { mapAuthErrorMessage } from '@/src/lib/auth-helpers';
 import { cn } from '@/lib/utils';
 
@@ -158,22 +161,47 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
               <span>{googleError}</span>
             </div>
           )}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+          <div className="mx-auto w-full max-w-lg space-y-3.5 pt-2">
             <BrandButton
               type="button"
               variant="primary"
               size="md"
               disabled={googleBusy}
               onClick={handleQuickGoogleSignIn}
+              className="w-full"
             >
-              {googleBusy ? 'Connecting to Google...' : 'Continue with Google'}
+              <GoogleIcon />
+              <span>{googleBusy ? 'Connecting to Google...' : 'Continue with Google'}</span>
             </BrandButton>
-            <BrandLinkButton href={`/login${nextQuery}`} variant="secondary" size="md">
-              Sign In with Email
-            </BrandLinkButton>
-            <BrandLinkButton href={`/register${nextQuery}`} variant="alternative" size="md">
-              Create Account
-            </BrandLinkButton>
+
+            <div className="relative flex items-center py-0.5" aria-hidden="true">
+              <div className="flex-grow border-t border-brand-navy/12" />
+              <span className="mx-3 text-xs font-semibold text-brand-navy/55">
+                or use your email
+              </span>
+              <div className="flex-grow border-t border-brand-navy/12" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <BrandLinkButton
+                href={`/login${nextQuery}`}
+                variant="secondary"
+                size="sm"
+                className="w-full min-h-[48px] text-[15px]"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Sign In with Email</span>
+              </BrandLinkButton>
+              <BrandLinkButton
+                href={`/register${nextQuery}`}
+                variant="alternative"
+                size="sm"
+                className="w-full min-h-[48px] text-[15px]"
+              >
+                <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Create Account</span>
+              </BrandLinkButton>
+            </div>
           </div>
           <div className="pt-2">
             <Link

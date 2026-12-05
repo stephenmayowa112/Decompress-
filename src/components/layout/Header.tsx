@@ -34,7 +34,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-brand-navy/8">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 md:gap-8 px-4 sm:px-6 lg:px-8 h-16 sm:h-[74px]">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 md:gap-8 px-4 sm:px-6 lg:px-8 h-16 sm:h-[78px] lg:h-[88px]">
         {/* Zone 1: Decompress logo */}
         <Link
           href="/"
@@ -44,10 +44,10 @@ export function Header() {
           <Image
             src="/assets/images/decompress.png"
             alt="Decompress"
-            width={180}
-            height={96}
+            width={220}
+            height={118}
             priority
-            className="h-10 sm:h-12 w-auto"
+            className="h-11 sm:h-14 lg:h-[68px] w-auto"
           />
         </Link>
 
