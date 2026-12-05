@@ -208,6 +208,10 @@ export function HomeClient() {
               />
             </div>
           )}
+
+          {/* Full-Hero Edge-to-Edge Atmospheric Overlay */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#06182E]/75 via-[#081F3A]/52 to-[#092038]/22 sm:bg-none" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06182E]/42 via-[#081F3A]/15 to-[#06182E]/60 sm:from-[#071B32]/50 sm:via-[#092038]/38 sm:to-[#071B32]/56" />
         </div>
 
         {/* Main Hero Foreground Content */}
@@ -218,13 +222,7 @@ export function HomeClient() {
             transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
             className="mx-auto max-w-[820px]"
           >
-            {/* Text Content with Localized Background Overlay */}
-            <div className="relative">
-              <div className="absolute inset-0 -mx-4 -my-6 rounded-2xl bg-brand-navy/25 sm:-mx-8 sm:-my-10 sm:rounded-3xl sm:bg-gradient-to-br sm:from-brand-navy/29 sm:via-brand-navy/25 sm:to-brand-navy/22" />
-
-              {/* Text content */}
-              <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
-            <h1 className="text-[clamp(1.55rem,6.8vw,1.9rem)] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.1] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
+            <h1 className="text-[clamp(1.65rem,7vw,2rem)] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.1] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
               <span className="grid min-h-[1.15em] sm:min-h-[1.12em] overflow-hidden">
                 <AnimatePresence initial={false} mode="sync">
                   <motion.span
@@ -262,13 +260,9 @@ export function HomeClient() {
               </span>
             </h1>
 
-            <p className="mt-3.5 sm:mt-4 max-w-[330px] sm:max-w-[540px] sm:mx-auto text-[14px] leading-[1.5] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/95 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
-              Discover curated restaurants, rooftop lounges, salsa nights, beach clubs, and event
-              spaces across Lagos.
-            </p>
-            <p className="mt-3 mb-6 sm:mt-1.5 sm:mb-7 pl-3 sm:pl-0 border-l-[3px] border-[#1EE0D8] sm:border-l-0 max-w-[325px] sm:max-w-[540px] sm:mx-auto text-[13.5px] leading-[1.45] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/92 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
-              Find experiences that{' '}
-              <strong className="font-semibold text-white">suit your budget</strong> and let
+            <p className="mt-4 mb-6 sm:mt-5 sm:mb-7 pl-3 sm:pl-0 border-l-[3px] border-[#1EE0D8] sm:border-l-0 max-w-[335px] sm:max-w-[580px] sm:mx-auto text-[14px] leading-[1.5] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/95 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
+              Discover the best venues and experiences across Lagos, find what{' '}
+              <strong className="font-semibold text-white">suits your budget</strong> and let
               Decompress handle the booking.
             </p>
 
@@ -304,8 +298,6 @@ export function HomeClient() {
                   <Calendar className="h-4 w-4 text-[#2CE6DC] shrink-0 sm:hidden" aria-hidden="true" />
                   <span>Plan an Event</span>
                 </BrandLinkButton>
-              </div>
-            </div>
               </div>
             </div>
 
