@@ -175,8 +175,8 @@ export function ExperiencesClient() {
 
         {matchingVenues.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {matchingVenues.map((venue) => (
-              <VenueCard key={venue.id} venue={venue} />
+            {matchingVenues.map((venue, idx) => (
+              <VenueCard key={venue.id} venue={venue} priority={idx < 3} />
             ))}
           </div>
         ) : (

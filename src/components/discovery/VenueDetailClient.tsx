@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { MapPin, Star, Clock, Users, CheckCircle2, Calendar, Sparkles } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { formatBudgetRange, formatMoneyMinor } from '@/src/lib/format';
+import { getBlurDataUrl } from '@/src/lib/image-blur';
 import { SEED_EVENT_SERVICE_LEVELS } from '@/src/lib/seed-data';
 import { BrandLinkButton } from '@/src/components/ui/Button';
 import { FavouriteButton } from '@/src/components/ui/FavouriteButton';
@@ -92,6 +93,10 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
                   src={activePhotoUrl}
                   alt={venue.name}
                   fill
+                  priority={selectedPhotoIndex === 0}
+                  quality={82}
+                  placeholder="blur"
+                  blurDataURL={getBlurDataUrl(activePhotoUrl)}
                   sizes="(max-width: 1024px) 100vw, 66vw"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
@@ -130,6 +135,9 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
                       src={photoUrl}
                       alt={`${venue.name} preview ${idx + 1}`}
                       fill
+                      quality={70}
+                      placeholder="blur"
+                      blurDataURL={getBlurDataUrl(photoUrl)}
                       sizes="200px"
                       referrerPolicy="no-referrer"
                       className="object-cover"

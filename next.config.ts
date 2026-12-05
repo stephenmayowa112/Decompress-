@@ -26,10 +26,23 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: SECURITY_HEADERS,
       },
+      {
+        source: '/assets/images/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, stale-while-revalidate=2592000',
+          },
+        ],
+      },
     ];
   },
-  // Allow access to remote image placeholders.
+  // Serve modern AVIF/WebP formats, cache optimized images for 30 days, and cap sizes to source dimensions.
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2592000,
+    deviceSizes: [640, 750, 828, 1080, 1200, 1440],
+    imageSizes: [32, 64, 128, 200, 256, 384],
     remotePatterns: [
       {
         protocol: 'https',

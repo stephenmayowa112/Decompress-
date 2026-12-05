@@ -23,6 +23,7 @@ import {
 import { useDecompress } from '@/src/context/DecompressContext';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
 import { VenueCard } from '@/src/components/ui/VenueCard';
+import { getBlurDataUrl } from '@/src/lib/image-blur';
 import { SEED_OCCASIONS } from '@/src/lib/seed-data';
 import { DEFAULT_VENUE_FILTERS, filterAndSortVenues } from '@/src/lib/search';
 import { Venue } from '@/src/types/domain';
@@ -106,6 +107,8 @@ export function HomeClient() {
   const slideCount = heroSlides.length;
   const activeSlideIndex = slideCount > 0 ? slideIndex % slideCount : 0;
   const activeSlide = heroSlides[activeSlideIndex] || null;
+  const nextSlide =
+    slideCount > 1 ? heroSlides[(activeSlideIndex + 1) % slideCount] : null;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -177,6 +180,9 @@ export function HomeClient() {
                   alt=""
                   fill
                   priority={activeSlideIndex === 0}
+                  quality={78}
+                  placeholder="blur"
+                  blurDataURL={getBlurDataUrl(activeSlide.heroImageUrl)}
                   sizes="100vw"
                   referrerPolicy="no-referrer"
                   className="object-cover"
@@ -184,6 +190,22 @@ export function HomeClient() {
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Quietly warm only the upcoming hero slide so crossfades never stall */}
+          {nextSlide && nextSlide.id !== activeSlide?.id && (
+            <div className="pointer-events-none absolute inset-0 opacity-0">
+              <Image
+                key={`preload_${nextSlide.id}`}
+                src={nextSlide.heroImageUrl}
+                alt=""
+                fill
+                loading="eager"
+                quality={78}
+                sizes="100vw"
+                referrerPolicy="no-referrer"
+                className="object-cover"
+              />
+            </div>
+          )}
         </div>
 
         {/* Main Hero Foreground Content */}
@@ -197,7 +219,7 @@ export function HomeClient() {
             {/* Text Content with Localized Background Overlay */}
             <div className="relative">
               {/* Background overlay only behind text - reduced opacity by 40% */}
-              <div className="absolute inset-0 -mx-4 -my-6 sm:-mx-8 sm:-my-10 bg-gradient-to-br from-brand-navy/30 via-brand-navy/25 to-brand-navy/20 sm:from-brand-navy/28 sm:via-brand-navy/24 sm:to-brand-navy/18 backdrop-blur-md rounded-2xl sm:rounded-3xl" />
+              <div className="absolute inset-0 -mx-4 -my-6 sm:-mx-8 sm:-my-10 bg-gradient-to-br from-brand-navy/30 via-brand-navy/27 to-brand-navy/24 sm:from-brand-navy/29 sm:via-brand-navy/25 sm:to-brand-navy/22 backdrop-blur-md rounded-2xl sm:rounded-3xl" />
               
               {/* Text content */}
               <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
@@ -499,6 +521,9 @@ export function HomeClient() {
                         src={categoryImage}
                         alt={cat.name}
                         fill
+                        quality={80}
+                        placeholder="blur"
+                        blurDataURL={getBlurDataUrl(categoryImage)}
                         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         referrerPolicy="no-referrer"
                         className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"

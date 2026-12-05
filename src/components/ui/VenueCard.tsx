@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { MapPin, Star, Users } from 'lucide-react';
 import { Venue } from '@/src/types/domain';
 import { formatBudgetRange } from '@/src/lib/format';
+import { getBlurDataUrl } from '@/src/lib/image-blur';
 import { SEED_CATEGORIES } from '@/src/lib/seed-data';
 import { BrandLinkButton } from '@/src/components/ui/Button';
 import { FavouriteButton } from '@/src/components/ui/FavouriteButton';
@@ -13,9 +14,10 @@ import { FavouriteButton } from '@/src/components/ui/FavouriteButton';
 export interface VenueCardProps {
   venue: Venue;
   prefillDate?: string;
+  priority?: boolean;
 }
 
-export function VenueCard({ venue, prefillDate }: VenueCardProps) {
+export function VenueCard({ venue, prefillDate, priority = false }: VenueCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const imgError = failedImageUrl === venue.heroImageUrl;
 
@@ -46,6 +48,10 @@ export function VenueCard({ venue, prefillDate }: VenueCardProps) {
                 src={venue.heroImageUrl}
                 alt={venue.name}
                 fill
+                priority={priority}
+                quality={80}
+                placeholder="blur"
+                blurDataURL={getBlurDataUrl(venue.heroImageUrl)}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 referrerPolicy="no-referrer"
                 onError={() => setFailedImageUrl(venue.heroImageUrl)}
