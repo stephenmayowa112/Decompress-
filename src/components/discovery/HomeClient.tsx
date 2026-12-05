@@ -606,8 +606,8 @@ export function HomeClient() {
                   : 'Handpicked places to decompress.'}
               </h2>
               <p className="text-sm sm:text-base text-brand-navy/70 max-w-2xl">
-                Every venue lists an indicative Budget Range so you can compare options comfortably—never
-                a strict minimum spend rule.
+                View each venue&apos;s indicative Budget Range in its details—always a guide, never a
+                strict minimum spend rule.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 self-start sm:self-auto">
@@ -643,7 +643,7 @@ export function HomeClient() {
           {previewVenues.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
               {previewVenues.map((venue) => (
-                <VenueCard key={venue.id} venue={venue} />
+                <VenueCard key={venue.id} venue={venue} showBudgetRange={false} />
               ))}
             </div>
           ) : (

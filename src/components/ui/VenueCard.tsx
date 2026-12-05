@@ -15,9 +15,15 @@ export interface VenueCardProps {
   venue: Venue;
   prefillDate?: string;
   priority?: boolean;
+  showBudgetRange?: boolean;
 }
 
-export function VenueCard({ venue, prefillDate, priority = false }: VenueCardProps) {
+export function VenueCard({
+  venue,
+  prefillDate,
+  priority = false,
+  showBudgetRange = true,
+}: VenueCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const imgError = failedImageUrl === venue.heroImageUrl;
 
@@ -131,27 +137,34 @@ export function VenueCard({ venue, prefillDate, priority = false }: VenueCardPro
           </p>
         </div>
 
-        {/* Light Teal Indicative Budget Range Highlight + Capacity + Brand CTAs */}
+        {/* Budget Range + Capacity + Brand CTAs */}
         <div className="space-y-3 pt-1">
-          <div className="rounded-2xl bg-surface-teal/90 px-5 py-3.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <div className="min-w-0">
-              <span className="block text-xs font-medium text-brand-teal-text uppercase tracking-wide">
-                Indicative Budget Range
-              </span>
-              <span className="font-bold text-brand-navy tabular-nums text-base mt-0.5">
-                {formatBudgetRange(
-                  venue.budgetMinMinor,
-                  venue.budgetMaxMinor,
-                  venue.currency,
-                  venue.budgetBasis
-                )}
-              </span>
+          {showBudgetRange ? (
+            <div className="rounded-2xl bg-surface-teal/90 px-5 py-3.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+              <div className="min-w-0">
+                <span className="block text-xs font-medium text-brand-teal-text uppercase tracking-wide">
+                  Indicative Budget Range
+                </span>
+                <span className="font-bold text-brand-navy tabular-nums text-base mt-0.5">
+                  {formatBudgetRange(
+                    venue.budgetMinMinor,
+                    venue.budgetMaxMinor,
+                    venue.currency,
+                    venue.budgetBasis
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-medium text-brand-navy/75 tabular-nums shrink-0">
+                <Users className="h-4 w-4 text-brand-teal" />
+                <span>Up to {venue.capacity}</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-brand-navy/75 tabular-nums shrink-0">
+          ) : (
+            <div className="flex items-center gap-1.5 text-sm font-medium text-brand-navy/75 tabular-nums">
               <Users className="h-4 w-4 text-brand-teal" />
-              <span>Up to {venue.capacity}</span>
+              <span>Capacity: Up to {venue.capacity}</span>
             </div>
-          </div>
+          )}
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <BrandLinkButton
