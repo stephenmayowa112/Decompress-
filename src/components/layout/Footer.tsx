@@ -13,9 +13,9 @@ export function Footer() {
   const { siteSettings } = useDecompress();
 
   return (
-    <footer className="bg-brand-navy text-white mt-24">
-      <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-10">
+    <footer className="bg-brand-navy text-white mt-14 sm:mt-24">
+      <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 lg:gap-10">
           {/* Column 1: Brand & Concierge Mission */}
           <div className="space-y-4">
             <Link
@@ -143,7 +143,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-surface-teal/75">
+        <div className="mt-10 sm:mt-14 pt-6 sm:pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-surface-teal/75">
           <p>© {new Date().getFullYear()} Decompress. All rights reserved.</p>
 
           <p className="text-xs text-surface-teal/70 text-center sm:text-right leading-relaxed">

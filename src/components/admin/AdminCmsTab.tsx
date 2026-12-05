@@ -50,7 +50,7 @@ export function AdminCmsTab() {
   return (
     <div className="space-y-8">
       {/* 1. Live FAQ CMS */}
-      <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-5">
+      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-5">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-brand-navy">Live FAQ CMS (Publish / Unpublish)</h2>
           <p className="text-xs text-brand-navy/75">
@@ -98,19 +98,19 @@ export function AdminCmsTab() {
             onChange={(e) => setNewAnswer(e.target.value)}
             className="w-full rounded-xl border border-brand-navy/20 bg-white px-3 py-2 text-xs text-brand-navy"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <label className="inline-flex items-center gap-2 text-xs text-brand-navy cursor-pointer">
               <input
                 type="checkbox"
                 checked={newPublishNow}
                 onChange={(e) => setNewPublishNow(e.target.checked)}
-                className="h-4 w-4 accent-brand-teal"
+                className="h-4 w-4 accent-brand-teal shrink-0"
               />
               <span>Publish immediately to public /faq</span>
             </label>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-light cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-light cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add FAQ Item</span>
@@ -152,7 +152,7 @@ export function AdminCmsTab() {
                 <button
                   type="button"
                   onClick={() => adminToggleFaqPublished(item.id)}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                  className={`w-full sm:w-auto min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                     item.isPublished
                       ? 'bg-white text-brand-navy border-brand-navy/20 hover:bg-red-50 hover:text-red-700'
                       : 'bg-brand-teal text-white border-brand-teal hover:bg-brand-teal-dark'
@@ -167,7 +167,7 @@ export function AdminCmsTab() {
       </section>
 
       {/* 2. Verified Reviews Moderation */}
-      <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-brand-navy">Verified Reviews Moderation</h2>
           <p className="text-xs text-brand-navy/75">
@@ -184,7 +184,7 @@ export function AdminCmsTab() {
                 key={rev.id}
                 className="rounded-xl bg-surface p-4 border border-brand-navy/10 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-bold text-brand-navy">{rev.venueName}</span>
                     <span className="font-mono text-brand-teal-text">{rev.bookingReference}</span>
@@ -195,10 +195,10 @@ export function AdminCmsTab() {
                     <span className="text-brand-navy/60">by {rev.reviewerName}</span>
                   </div>
                   {rev.venueFeedback && (
-                    <p className="text-xs text-brand-navy/85">{rev.venueFeedback}</p>
+                    <p className="text-xs text-brand-navy/85 break-words">{rev.venueFeedback}</p>
                   )}
                   {rev.experienceFeedback && (
-                    <p className="text-xs text-brand-navy/70 italic">
+                    <p className="text-xs text-brand-navy/70 italic break-words">
                       Decompress feedback: {rev.experienceFeedback}
                     </p>
                   )}
@@ -206,7 +206,7 @@ export function AdminCmsTab() {
                 <button
                   type="button"
                   onClick={() => adminToggleReviewHidden(rev.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-white border border-brand-navy/20 text-xs font-semibold text-brand-navy hover:bg-surface-teal cursor-pointer shrink-0"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-brand-navy/20 text-xs font-semibold text-brand-navy hover:bg-surface-teal cursor-pointer shrink-0"
                 >
                   {rev.isHidden ? (
                     <>
@@ -227,7 +227,7 @@ export function AdminCmsTab() {
       </section>
 
       {/* 3. Customer Support Enquiries */}
-      <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-brand-navy">Customer Support Enquiries</h2>
           <p className="text-xs text-brand-navy/75">
@@ -244,10 +244,10 @@ export function AdminCmsTab() {
                 key={enq.id}
                 className="rounded-xl bg-surface p-4 border border-brand-navy/10 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-bold text-brand-navy">{enq.name}</span>
-                    <span className="text-brand-navy/70">{enq.email}</span>
+                    <span className="text-brand-navy/70 break-all sm:break-normal">{enq.email}</span>
                     {enq.bookingReference && (
                       <span className="font-mono font-semibold text-brand-teal-text">
                         Ref: {enq.bookingReference}
@@ -257,7 +257,7 @@ export function AdminCmsTab() {
                       {formatUtcTimestamp(enq.createdAtUtc, siteSettings.defaultTimezone)}
                     </span>
                   </div>
-                  <p className="text-xs text-brand-navy/85 leading-relaxed">{enq.message}</p>
+                  <p className="text-xs text-brand-navy/85 leading-relaxed break-words">{enq.message}</p>
                 </div>
                 <select
                   aria-label={`Support enquiry status for ${enq.name}`}
@@ -268,7 +268,7 @@ export function AdminCmsTab() {
                       e.target.value as SupportEnquiryStatus
                     )
                   }
-                  className="min-h-[36px] rounded-xl border border-brand-navy/20 bg-white px-3 py-1.5 text-xs font-semibold text-brand-navy shrink-0"
+                  className="w-full sm:w-auto min-h-[38px] rounded-xl border border-brand-navy/20 bg-white px-3 py-1.5 text-xs font-semibold text-brand-navy shrink-0"
                 >
                   <option value="open">Open</option>
                   <option value="in_progress">In Progress</option>

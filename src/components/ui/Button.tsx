@@ -46,14 +46,14 @@ const VARIANT_CLASSES: Record<BrandButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<BrandButtonSize, string> = {
-  // Semibold labels for crisp readability on primary and golden buttons
-  lg: 'px-6 sm:px-8 py-3.5 text-lg font-semibold rounded-2xl min-h-[54px]',
-  md: 'px-5 sm:px-6 py-3 text-lg font-semibold rounded-2xl min-h-[50px]',
-  sm: 'px-4 sm:px-5 py-2.5 text-base font-semibold rounded-2xl min-h-[44px]',
+  // Semibold labels scaled cleanly for mobile viewports while keeping desktop prominence
+  lg: 'px-5 sm:px-8 py-3 sm:py-3.5 text-base sm:text-lg font-semibold rounded-2xl min-h-[48px] sm:min-h-[54px]',
+  md: 'px-4 sm:px-6 py-2.5 sm:py-3 text-[15px] sm:text-lg font-semibold rounded-2xl min-h-[46px] sm:min-h-[50px]',
+  sm: 'px-3.5 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base font-semibold rounded-2xl min-h-[44px]',
 };
 
 const BASE_CLASSES =
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed cursor-pointer';
+  'inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed cursor-pointer';
 
 export interface BrandButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: BrandButtonVariant;
@@ -72,7 +72,7 @@ export function BrandButton({
   // Keep primary action labels prominent for clear visual hierarchy
   const effectiveSizeClass =
     variant === 'primary' && size === 'sm'
-      ? 'px-4 sm:px-5 py-2.5 text-lg font-semibold rounded-2xl min-h-[44px]'
+      ? 'px-3.5 sm:px-5 py-2 sm:py-2.5 text-[15px] sm:text-lg font-semibold rounded-2xl min-h-[44px]'
       : SIZE_CLASSES[size];
 
   return (
@@ -110,7 +110,7 @@ export function BrandLinkButton({
 }: BrandLinkButtonProps) {
   const effectiveSizeClass =
     variant === 'primary' && size === 'sm'
-      ? 'px-4 sm:px-5 py-2.5 text-lg font-semibold rounded-2xl min-h-[44px]'
+      ? 'px-3.5 sm:px-5 py-2 sm:py-2.5 text-[15px] sm:text-lg font-semibold rounded-2xl min-h-[44px]'
       : SIZE_CLASSES[size];
 
   return (

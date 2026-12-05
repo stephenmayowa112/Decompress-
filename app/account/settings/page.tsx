@@ -188,23 +188,41 @@ export default function AccountSettingsPage() {
       subtitle="Manage your Personal or Corporate profile, security, notification preferences, payment settings, and support contacts."
     >
       {/* Quick Section Jump Links */}
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm font-semibold text-brand-teal-text">
-        <a href="#profile-settings" className="hover:underline">
+      <div className="flex sm:flex-wrap gap-2 sm:gap-x-4 sm:gap-y-2 overflow-x-auto sm:overflow-visible dc-no-scrollbar -mx-1 px-1 pb-1 text-xs sm:text-sm font-semibold text-brand-teal-text">
+        <a
+          href="#profile-settings"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           1. Profile Settings
         </a>
-        <a href="#account-security" className="hover:underline">
+        <a
+          href="#account-security"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           2. Account &amp; Security
         </a>
-        <a href="#notifications" className="hover:underline">
+        <a
+          href="#notifications"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           3. Notifications
         </a>
-        <a href="#payment-settings" className="hover:underline">
+        <a
+          href="#payment-settings"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           4. Payment Settings
         </a>
-        <a href="#help-support" className="hover:underline">
+        <a
+          href="#help-support"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           5. Help &amp; Support
         </a>
-        <a href="#terms-privacy" className="hover:underline">
+        <a
+          href="#terms-privacy"
+          className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-white border border-brand-navy/10 sm:border-0 sm:bg-transparent sm:p-0 hover:underline"
+        >
           6. Terms &amp; Privacy
         </a>
       </div>
@@ -212,7 +230,7 @@ export default function AccountSettingsPage() {
       {/* Section 1: Profile Settings (Personal or Corporate) */}
       <section
         id="profile-settings"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-5 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-5 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
@@ -332,7 +350,7 @@ export default function AccountSettingsPage() {
           )}
 
           <div>
-            <BrandButton type="submit" variant="secondary" size="sm" disabled={profileSaving}>
+            <BrandButton type="submit" variant="secondary" size="sm" disabled={profileSaving} className="w-full sm:w-auto">
               {profileSaving ? 'Saving Profile...' : 'Save Profile Settings'}
             </BrandButton>
           </div>
@@ -342,7 +360,7 @@ export default function AccountSettingsPage() {
       {/* Section 2: Account & Security */}
       <section
         id="account-security"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-5 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-5 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
@@ -373,9 +391,9 @@ export default function AccountSettingsPage() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="rounded-xl bg-surface p-4 border border-brand-navy/10 space-y-1">
+          <div className="rounded-xl bg-surface p-4 border border-brand-navy/10 space-y-1 min-w-0">
             <span className="text-xs text-brand-navy/65">Email Verification</span>
-            <p className="font-bold text-brand-navy break-words">{currentUser?.email}</p>
+            <p className="font-bold text-brand-navy break-all sm:break-words">{currentUser?.email}</p>
             <p className="text-xs font-semibold text-brand-teal-text">
               {currentUser?.email_confirmed_at ? 'Verified Email' : 'Pending Verification'}
             </p>
@@ -494,7 +512,7 @@ export default function AccountSettingsPage() {
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
-              <BrandButton type="submit" variant="secondary" size="sm" disabled={securityBusy}>
+              <BrandButton type="submit" variant="secondary" size="sm" disabled={securityBusy} className="w-full sm:w-auto">
                 Update Password
               </BrandButton>
               <BrandButton
@@ -503,6 +521,7 @@ export default function AccountSettingsPage() {
                 size="sm"
                 disabled={securityBusy}
                 onClick={handleSendResetEmail}
+                className="w-full sm:w-auto"
               >
                 Send Password Reset Email
               </BrandButton>
@@ -519,7 +538,7 @@ export default function AccountSettingsPage() {
       {/* Section 3: Notifications */}
       <section
         id="notifications"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
@@ -558,7 +577,7 @@ export default function AccountSettingsPage() {
             </p>
           )}
 
-          <BrandButton type="submit" variant="secondary" size="sm" disabled={notifSaving}>
+          <BrandButton type="submit" variant="secondary" size="sm" disabled={notifSaving} className="w-full sm:w-auto">
             {notifSaving ? 'Saving Preferences...' : 'Save Notification Preferences'}
           </BrandButton>
         </form>
@@ -567,7 +586,7 @@ export default function AccountSettingsPage() {
       {/* Section 4: Payment Settings */}
       <section
         id="payment-settings"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
@@ -606,7 +625,7 @@ export default function AccountSettingsPage() {
               href="/account/wallet"
               variant="alternative"
               size="sm"
-              fullWidthOnMobile={false}
+              className="w-full sm:w-auto"
             >
               Open Decompress Wallet
             </BrandLinkButton>
@@ -617,7 +636,7 @@ export default function AccountSettingsPage() {
       {/* Section 5: Help & Support (FAQ link + customer-care email & phone from SiteSettings) */}
       <section
         id="help-support"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
@@ -638,7 +657,7 @@ export default function AccountSettingsPage() {
             <span className="block text-xs text-brand-navy/65">Customer-Care Email</span>
             <a
               href={`mailto:${siteSettings.supportEmail}`}
-              className="block font-semibold text-brand-teal-text underline break-words"
+              className="block font-semibold text-brand-teal-text underline break-all sm:break-words"
             >
               {siteSettings.supportEmail}
             </a>
@@ -677,7 +696,7 @@ export default function AccountSettingsPage() {
       {/* Section 6: Terms & Privacy */}
       <section
         id="terms-privacy"
-        className="rounded-2xl bg-white p-5 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
+        className="rounded-2xl bg-white p-4 sm:p-7 border border-brand-navy/15 space-y-4 scroll-mt-24"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">

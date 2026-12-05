@@ -36,7 +36,7 @@ export function AdminVenuesSettingsTab() {
       )}
 
       {/* 1. Site Settings & Database Seeding */}
-      <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-5">
+      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-brand-navy">Platform &amp; Policy Settings</h2>
@@ -49,9 +49,9 @@ export function AdminVenuesSettingsTab() {
             type="button"
             disabled={isSeedingDatabase}
             onClick={syncSeedDataToDatabase}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-surface-teal text-brand-teal-text border border-brand-teal/30 text-xs font-semibold hover:bg-brand-teal hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-surface-teal text-brand-teal-text border border-brand-teal/30 text-xs font-semibold hover:bg-brand-teal hover:text-white transition-colors cursor-pointer disabled:opacity-50"
           >
-            <Database className="h-4 w-4" />
+            <Database className="h-4 w-4 shrink-0" />
             <span>{isSeedingDatabase ? 'Syncing Database...' : 'Sync Seed Data to Supabase'}</span>
           </button>
         </div>
@@ -157,7 +157,7 @@ export function AdminVenuesSettingsTab() {
           <div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-light cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-light cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
               <span>Save Site Settings</span>
@@ -167,7 +167,7 @@ export function AdminVenuesSettingsTab() {
       </section>
 
       {/* 2. Venues Directory Quick Manager */}
-      <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-brand-navy">
             Venues Directory ({venues.length} Venues)
@@ -186,7 +186,7 @@ export function AdminVenuesSettingsTab() {
                 className="rounded-xl bg-surface p-4 border border-brand-navy/10 space-y-2.5"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-bold text-brand-navy">{venue.name}</p>
                     <p className="text-xs text-brand-navy/70">
                       {venue.neighbourhood}, {venue.city} · Budget Range:{' '}
@@ -236,7 +236,7 @@ export function AdminVenuesSettingsTab() {
                     onChange={(e) =>
                       setOfferDrafts((prev) => ({ ...prev, [venue.id]: e.target.value }))
                     }
-                    className="flex-1 min-h-[36px] rounded-xl border border-brand-navy/15 bg-white px-3 py-1 text-xs text-brand-navy"
+                    className="flex-1 min-h-[38px] rounded-xl border border-brand-navy/15 bg-white px-3 py-1 text-xs text-brand-navy"
                   />
                   <button
                     type="button"
@@ -247,7 +247,7 @@ export function AdminVenuesSettingsTab() {
                       });
                       setBanner(`Updated confirmed offer for ${venue.name}.`);
                     }}
-                    className="min-h-[36px] px-3.5 py-1 rounded-xl bg-brand-teal text-white text-xs font-semibold hover:bg-brand-teal-dark cursor-pointer"
+                    className="w-full sm:w-auto min-h-[38px] px-3.5 py-1 rounded-xl bg-brand-teal text-white text-xs font-semibold hover:bg-brand-teal-dark cursor-pointer shrink-0"
                   >
                     Save Offer
                   </button>

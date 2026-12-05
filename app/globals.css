@@ -98,6 +98,14 @@
   }
 }
 
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Minimal Template Ambient Motion & Surface Utilities */
 @keyframes dc-float {
   from {

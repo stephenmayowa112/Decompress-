@@ -141,8 +141,8 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
     };
 
     return (
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12 sm:py-16">
-        <div className="rounded-2xl bg-white p-6 sm:p-10 border border-brand-navy/15 space-y-6 text-center">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-8 sm:py-16">
+        <div className="rounded-2xl bg-white p-4 sm:p-10 border border-brand-navy/15 space-y-5 sm:space-y-6 text-center">
           <p className="text-xs font-semibold text-brand-teal-text">Account-Only Section</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">
             Sign in to access your Decompress account
@@ -223,32 +223,42 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
       : 'Personal Account';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-5 sm:space-y-8">
       {/* Account Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-brand-navy/10">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-teal-text">
-            {userProfile?.accountType === 'corporate' ? (
-              <Building2 className="h-4 w-4 text-brand-teal shrink-0" />
-            ) : (
-              <User className="h-4 w-4 text-brand-teal shrink-0" />
-            )}
-            <span>{accountTypeLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span className="truncate text-brand-navy/75">{currentUser.email}</span>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 pb-4 border-b border-brand-navy/10">
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-semibold text-brand-teal-text min-w-0">
+              {userProfile?.accountType === 'corporate' ? (
+                <Building2 className="h-4 w-4 text-brand-teal shrink-0" />
+              ) : (
+                <User className="h-4 w-4 text-brand-teal shrink-0" />
+              )}
+              <span>{accountTypeLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate text-brand-navy/75 max-w-[190px] sm:max-w-none">{currentUser.email}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => signOutUser()}
+              className="sm:hidden inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg border border-brand-navy/20 bg-white text-xs font-semibold text-brand-navy hover:bg-surface-teal transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="h-3.5 w-3.5 text-brand-teal shrink-0" />
+              <span>Sign Out</span>
+            </button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">{title}</h1>
-          <p className="text-sm text-brand-navy/75">{subtitle}</p>
+          <h1 className="text-xl sm:text-3xl font-bold text-brand-navy">{title}</h1>
+          <p className="text-xs sm:text-sm text-brand-navy/75">{subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <span className="hidden sm:inline text-sm font-semibold text-brand-navy">
+        <div className="hidden sm:flex items-center gap-3 shrink-0">
+          <span className="text-sm font-semibold text-brand-navy">
             {displayName}
           </span>
           <button
             type="button"
             onClick={() => signOutUser()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-brand-navy/20 bg-white text-xs sm:text-sm font-semibold text-brand-navy hover:bg-surface-teal transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-brand-navy/20 bg-white text-sm font-semibold text-brand-navy hover:bg-surface-teal transition-colors cursor-pointer"
           >
             <LogOut className="h-4 w-4 text-brand-teal shrink-0" />
             <span>Sign Out</span>
@@ -282,8 +292,9 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
               size="sm"
               disabled={verifyBusy}
               onClick={handleRefreshVerification}
+              className="w-full sm:w-auto"
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4 shrink-0" />
               <span>I&apos;ve Verified — Refresh Status</span>
             </BrandButton>
             <BrandButton
@@ -292,6 +303,7 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
               size="sm"
               disabled={verifyBusy}
               onClick={handleResendVerification}
+              className="w-full sm:w-auto"
             >
               Resend Verification Email
             </BrandButton>
@@ -331,7 +343,7 @@ export function AccountShell({ title, subtitle, children }: AccountShellProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex items-center justify-between gap-2 min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors border',
+                  'flex items-center justify-between gap-2 min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors border',
                   isActive
                     ? 'bg-brand-navy text-white border-brand-navy'
                     : 'bg-white text-brand-navy border-brand-navy/10 hover:bg-surface-teal'

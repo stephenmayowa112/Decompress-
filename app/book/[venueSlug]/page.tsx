@@ -224,33 +224,37 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
-      <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-brand-navy/70">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-5 sm:space-y-6">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm text-brand-navy/70"
+      >
         <Link href="/" className="hover:underline text-brand-teal-text font-medium">
           Home
-        </Link>{' '}
-        <span aria-hidden="true">·</span>{' '}
+        </Link>
+        <span aria-hidden="true">·</span>
         <Link href="/venues" className="hover:underline text-brand-teal-text font-medium">
           Venues
-        </Link>{' '}
-        <span aria-hidden="true">·</span>{' '}
+        </Link>
+        <span aria-hidden="true">·</span>
         <Link
           href={`/venues/${venue.slug}`}
-          className="hover:underline text-brand-teal-text font-medium"
+          className="hover:underline text-brand-teal-text font-medium truncate max-w-[180px] sm:max-w-none"
         >
           {venue.name}
-        </Link>{' '}
-        <span aria-hidden="true">·</span> <span className="text-brand-navy">Request Booking</span>
+        </Link>
+        <span aria-hidden="true">·</span>
+        <span className="text-brand-navy">Request Booking</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8 items-start">
         {/* Left: Booking Form */}
-        <div className="lg:col-span-2 rounded-3xl bg-white p-5 sm:p-8 border border-brand-navy/15 space-y-6">
+        <div className="order-2 lg:order-1 lg:col-span-2 rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-8 border border-brand-navy/15 space-y-5 sm:space-y-6">
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-brand-teal-text">
               Concierge Booking Request · Guest Checkout Supported
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">
+            <h1 className="text-[1.6rem] sm:text-3xl font-bold text-brand-navy leading-tight">
               Request a booking at {venue.name}
             </h1>
             <p className="text-sm text-brand-navy/75">
@@ -303,7 +307,7 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
                 1. Experience Details
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <label htmlFor="booking-date" className="block text-sm font-semibold text-brand-navy">
                     Preferred Date <span className="text-red-600">*</span>
                   </label>
@@ -313,14 +317,14 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
+                    className="w-full max-w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
                   />
                   <p className="text-xs text-brand-navy/65">
                     Indicates your preferred date only — does not reflect live venue availability.
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <label htmlFor="booking-time" className="block text-sm font-semibold text-brand-navy">
                     Preferred Time <span className="text-red-600">*</span>
                   </label>
@@ -330,7 +334,7 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
                     required
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
+                    className="w-full max-w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
                   />
                 </div>
 
@@ -374,14 +378,14 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
 
               <div className="space-y-1.5">
                 <span className="block text-sm font-semibold text-brand-navy">Booking Type</span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {venue.bookingTypes.map((type) => (
                     <button
                       key={type}
                       type="button"
                       onClick={() => setBookingType(type)}
                       aria-pressed={bookingType === type}
-                      className={`min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-semibold border transition-colors cursor-pointer ${
+                      className={`min-h-[44px] rounded-xl px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
                         bookingType === type
                           ? 'bg-brand-navy text-white border-brand-navy'
                           : 'bg-white text-brand-navy border-brand-navy/20 hover:bg-surface-teal'
@@ -524,9 +528,9 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleAddOn(addon.id)}
-                          className="mt-1 h-4 w-4 accent-brand-teal"
+                          className="mt-1 h-4 w-4 accent-brand-teal shrink-0"
                         />
-                        <span className="text-xs space-y-0.5">
+                        <span className="text-xs space-y-0.5 min-w-0">
                           <span className="block font-bold text-brand-navy">{addon.name}</span>
                           {addon.fixedPriceMinor && (
                             <span className="block font-semibold text-brand-teal-text tabular-nums">
@@ -559,22 +563,22 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
           </form>
         </div>
 
-        {/* Right: Venue Summary Sidebar */}
-        <aside className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-5 lg:sticky lg:top-24">
+        {/* Right (Top Summary on Mobile): Venue Summary Sidebar */}
+        <aside className="order-1 lg:order-2 rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4 sm:space-y-5 lg:sticky lg:top-24">
           <div className="space-y-1.5">
             <span className="text-xs font-semibold text-brand-teal-text capitalize">
               {venue.setting} Venue · {venue.neighbourhood}
             </span>
-            <h2 className="text-xl font-bold text-brand-navy">{venue.name}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-brand-navy">{venue.name}</h2>
             <p className="flex items-start gap-1.5 text-xs text-brand-navy/75">
               <MapPin className="h-3.5 w-3.5 text-brand-teal shrink-0 mt-0.5" />
               <span>{venue.address}</span>
             </p>
           </div>
 
-          <div className="rounded-xl bg-surface-teal p-4 border border-brand-teal/20 space-y-1">
+          <div className="rounded-xl bg-surface-teal p-3.5 sm:p-4 border border-brand-teal/20 space-y-1">
             <span className="text-xs font-medium text-brand-navy/70">Indicative Budget Range</span>
-            <p className="text-lg font-bold text-brand-navy tabular-nums">
+            <p className="text-base sm:text-lg font-bold text-brand-navy tabular-nums">
               {formatBudgetRange(
                 venue.budgetMinMinor,
                 venue.budgetMaxMinor,
@@ -587,8 +591,8 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
             </p>
           </div>
 
-          <div className="space-y-2 text-xs text-brand-navy/80 border-t border-brand-navy/10 pt-4">
-            <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 text-xs text-brand-navy/80 border-t border-brand-navy/10 pt-3.5 sm:pt-4">
+            <div className="flex items-center gap-2 col-span-2 lg:col-span-1">
               <Clock className="h-4 w-4 text-brand-teal shrink-0" />
               <span>{venue.openingHours}</span>
             </div>
@@ -598,9 +602,9 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-brand-teal shrink-0" />
-              <span>Concierge-verified availability</span>
+              <span>Concierge-verified</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 col-span-2 lg:col-span-1">
               <ShieldCheck className="h-4 w-4 text-brand-teal shrink-0" />
               <span>No payment charged on request</span>
             </div>

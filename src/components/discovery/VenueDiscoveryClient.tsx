@@ -266,16 +266,16 @@ export function VenueDiscoveryClient() {
     : 'All Categories';
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8 sm:space-y-10">
+    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-7 sm:py-16 space-y-6 sm:space-y-10">
       {/* Page Heading */}
-      <div className="space-y-3 max-w-2xl">
+      <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
         <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-teal-text">
           Venues Directory
         </p>
-        <h1 className="text-3xl sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.1] text-brand-navy">
+        <h1 className="text-[1.7rem] sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.12] text-brand-navy">
           Explore venues across Lagos.
         </h1>
-        <p className="text-base text-brand-navy/75 leading-relaxed">
+        <p className="text-[14.5px] sm:text-base text-brand-navy/75 leading-relaxed">
           Search by venue name, experience such as &ldquo;salsa&rdquo; or &ldquo;karaoke&rdquo;,
           location, category, and indicative{' '}
           <strong className="font-semibold text-brand-navy">Budget Range</strong>.
@@ -285,11 +285,11 @@ export function VenueDiscoveryClient() {
       {/* Primary Discovery Controls Card */}
       <section
         aria-label="Venue Search and Filters"
-        className="rounded-[28px] bg-white p-5 sm:p-7 border border-brand-navy/8 shadow-[0_10px_36px_rgba(18,59,96,0.06)] space-y-5"
+        className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-7 border border-brand-navy/8 shadow-[0_10px_36px_rgba(18,59,96,0.06)] space-y-4 sm:space-y-5"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4">
           {/* 1. Main Search Input */}
-          <div className="sm:col-span-2 lg:col-span-4 space-y-1.5 min-w-0">
+          <div className="col-span-2 lg:col-span-4 space-y-1.5 min-w-0">
             <label htmlFor="venues-search-q" className="block text-xs font-semibold text-brand-navy">
               Search Venue or Experience
             </label>
@@ -307,7 +307,7 @@ export function VenueDiscoveryClient() {
           </div>
 
           {/* 2. Location Filter */}
-          <div className="lg:col-span-3 space-y-1.5 min-w-0">
+          <div className="col-span-1 lg:col-span-3 space-y-1.5 min-w-0">
             <label
               htmlFor="venues-filter-location"
               className="block text-xs font-semibold text-brand-navy"
@@ -318,9 +318,9 @@ export function VenueDiscoveryClient() {
               id="venues-filter-location"
               value={filters.location}
               onChange={(e) => updateFilterPatch({ location: e.target.value })}
-              className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-3 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
+              className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-2.5 sm:px-3 py-2 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
             >
-              <option value="">All Lagos Areas</option>
+              <option value="">All Areas</option>
               {uniqueAreas.map((area) => (
                 <option key={area} value={area}>
                   {area}
@@ -330,7 +330,7 @@ export function VenueDiscoveryClient() {
           </div>
 
           {/* 3. Category Filter */}
-          <div className="lg:col-span-3 space-y-1.5 min-w-0">
+          <div className="col-span-1 lg:col-span-3 space-y-1.5 min-w-0">
             <label
               htmlFor="venues-filter-category"
               className="block text-xs font-semibold text-brand-navy"
@@ -341,7 +341,7 @@ export function VenueDiscoveryClient() {
               id="venues-filter-category"
               value={filters.category}
               onChange={(e) => updateFilterPatch({ category: e.target.value })}
-              className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-3 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
+              className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-2.5 sm:px-3 py-2 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
             >
               <option value="">All Categories</option>
               {categories.map((cat) => (
@@ -353,7 +353,7 @@ export function VenueDiscoveryClient() {
           </div>
 
           {/* 4. Indicative Budget Range Filter (NEVER "Minimum Spend") */}
-          <div className="sm:col-span-2 lg:col-span-2 space-y-1.5 min-w-0">
+          <div className="col-span-2 lg:col-span-2 space-y-1.5 min-w-0">
             <label
               htmlFor="venues-filter-budget"
               className="block text-xs font-semibold text-brand-navy"
@@ -654,7 +654,7 @@ export function VenueDiscoveryClient() {
 
             {/* Preferred Date (strictly pre-fills booking request form, never implies live availability) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start pt-2 border-t border-brand-navy/10">
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label
                   htmlFor="venues-filter-date"
                   className="flex items-center gap-1.5 text-xs font-semibold text-brand-navy"
@@ -667,7 +667,7 @@ export function VenueDiscoveryClient() {
                   type="date"
                   value={filters.date}
                   onChange={(e) => updateFilterPatch({ date: e.target.value })}
-                  className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-3 py-2 text-sm text-brand-navy focus:border-brand-teal focus:outline-none tabular-nums"
+                  className="w-full max-w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-surface px-3 py-2 text-sm text-brand-navy focus:border-brand-teal focus:outline-none tabular-nums"
                 />
                 <p className="text-xs text-brand-navy/70">
                   Pre-fills your booking request form; does not indicate live venue availability.
@@ -716,7 +716,7 @@ export function VenueDiscoveryClient() {
 
       {/* Active Filter Summary & Result Count */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-sm">
           <p className="font-semibold text-brand-navy tabular-nums">
             Showing {filteredVenues.length} {filteredVenues.length === 1 ? 'venue' : 'venues'}
             {filters.date ? ` · Booking date pre-fill: ${filters.date}` : ''}
@@ -733,9 +733,9 @@ export function VenueDiscoveryClient() {
                 key={item.id}
                 type="button"
                 onClick={item.onClear}
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-surface-teal border border-brand-teal/35 text-xs font-semibold text-brand-navy hover:bg-brand-teal/15 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[36px] max-w-full px-3 py-1.5 rounded-xl bg-surface-teal border border-brand-teal/35 text-xs font-semibold text-brand-navy hover:bg-brand-teal/15 transition-colors cursor-pointer"
               >
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
                 <X className="h-3.5 w-3.5 text-brand-teal-text shrink-0" aria-hidden="true" />
               </button>
             ))}
@@ -745,7 +745,7 @@ export function VenueDiscoveryClient() {
 
       {/* Results Grid or Helpful Empty State */}
       {filteredVenues.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
           {filteredVenues.map((venue, idx) => (
             <VenueCard
               key={venue.id}
@@ -756,7 +756,7 @@ export function VenueDiscoveryClient() {
           ))}
         </div>
       ) : (
-        <div className="rounded-[28px] bg-white p-10 sm:p-14 text-center border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-4">
+        <div className="rounded-2xl sm:rounded-[28px] bg-white p-6 sm:p-14 text-center border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-4">
           <h2 className="text-xl font-bold text-brand-navy">No venues matched those filters</h2>
           <p className="text-sm text-brand-navy/75 max-w-lg mx-auto leading-relaxed">
             Try widening your Budget Range, clearing a facility filter, or tell our concierge team

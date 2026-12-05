@@ -83,8 +83,8 @@ export function VenueCard({
       </div>
 
       {/* Card Body — Airy Spacing & Unboxed Metadata */}
-      <div className="flex flex-1 flex-col justify-between p-6 gap-4">
-        <div className="space-y-3">
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-6 gap-3.5 sm:gap-4">
+        <div className="space-y-2.5 sm:space-y-3">
           {/* Unboxed category & setting metadata line */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-brand-teal-text">
             <span>{categoryNames.join(' / ')}</span>
@@ -140,12 +140,12 @@ export function VenueCard({
         {/* Budget Range + Capacity + Brand CTAs */}
         <div className="space-y-3 pt-1">
           {showBudgetRange ? (
-            <div className="rounded-2xl bg-surface-teal/90 px-5 py-3.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <div className="rounded-2xl bg-surface-teal/90 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <div className="min-w-0">
-                <span className="block text-xs font-medium text-brand-teal-text uppercase tracking-wide">
+                <span className="block text-[11px] sm:text-xs font-medium text-brand-teal-text uppercase tracking-wide">
                   Indicative Budget Range
                 </span>
-                <span className="font-bold text-brand-navy tabular-nums text-base mt-0.5">
+                <span className="font-bold text-brand-navy tabular-nums text-[15px] sm:text-base mt-0.5 block">
                   {formatBudgetRange(
                     venue.budgetMinMinor,
                     venue.budgetMaxMinor,
@@ -166,13 +166,13 @@ export function VenueCard({
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5">
             <BrandLinkButton
               href={detailHref}
               variant="secondary"
               size="sm"
-              fullWidthOnMobile
-              className="sm:flex-1 text-base"
+              fullWidthOnMobile={false}
+              className="w-full sm:flex-1 px-3 text-sm sm:text-base whitespace-nowrap"
             >
               View Details
             </BrandLinkButton>
@@ -180,8 +180,8 @@ export function VenueCard({
               href={bookHref}
               variant="primary"
               size="sm"
-              fullWidthOnMobile
-              className="sm:flex-1"
+              fullWidthOnMobile={false}
+              className="w-full sm:flex-1 px-3 text-sm sm:text-base whitespace-nowrap"
             >
               Book Now
             </BrandLinkButton>

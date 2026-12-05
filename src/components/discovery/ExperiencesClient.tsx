@@ -35,16 +35,16 @@ export function ExperiencesClient() {
   }, [selectedTag, selectedOccasion]);
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10 sm:space-y-12">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-3 max-w-2xl">
+    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-7 sm:py-16 space-y-7 sm:space-y-12">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+        <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
           <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-teal-text">
             Experiences &amp; Occasions · {experienceTags.length} Curated Activities
           </p>
-          <h1 className="text-3xl sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.1] text-brand-navy">
+          <h1 className="text-[1.7rem] sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.12] text-brand-navy">
             Explore by experience &amp; occasion.
           </h1>
-          <p className="text-base text-brand-navy/75 leading-relaxed">
+          <p className="text-[14.5px] sm:text-base text-brand-navy/75 leading-relaxed">
             Discover venues offering salsa nights, private karaoke booths, live bands, day spas,
             bowling, go-karting, and beach cabanas across Lagos.
           </p>
@@ -78,12 +78,12 @@ export function ExperiencesClient() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => setSelectedTag('all')}
             aria-pressed={selectedTag === 'all'}
-            className={`text-left min-h-[50px] px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center justify-between gap-2 ${
+            className={`text-left min-h-[46px] sm:min-h-[50px] px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-[13px] sm:text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center justify-between gap-2 min-w-0 ${
               selectedTag === 'all'
                 ? 'bg-brand-navy text-white shadow-[0_10px_24px_rgba(18,59,96,0.18)]'
                 : 'bg-white text-brand-navy border border-brand-navy/10 shadow-[0_2px_10px_rgba(18,59,96,0.04)] hover:bg-surface-teal hover:-translate-y-0.5'
@@ -110,7 +110,7 @@ export function ExperiencesClient() {
                 type="button"
                 onClick={() => setSelectedTag((prev) => (prev === tag.slug ? 'all' : tag.slug))}
                 aria-pressed={isSelected}
-                className={`text-left min-h-[50px] px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center justify-between gap-2 ${
+                className={`text-left min-h-[46px] sm:min-h-[50px] px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-[13px] sm:text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center justify-between gap-2 min-w-0 ${
                   isSelected
                     ? 'bg-brand-navy text-white shadow-[0_10px_24px_rgba(18,59,96,0.18)]'
                     : 'bg-white text-brand-navy border border-brand-navy/10 shadow-[0_2px_10px_rgba(18,59,96,0.04)] hover:bg-surface-teal hover:-translate-y-0.5'
@@ -131,14 +131,14 @@ export function ExperiencesClient() {
       </section>
 
       {/* Occasions Filter Controls */}
-      <section className="rounded-[28px] bg-surface-teal p-6 sm:p-8 space-y-4">
+      <section className="rounded-2xl sm:rounded-[28px] bg-surface-teal p-4 sm:p-8 space-y-3 sm:space-y-4">
         <h2 className="text-sm font-bold text-brand-navy">Filter by Occasion</h2>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex sm:flex-wrap gap-2 sm:gap-2.5 overflow-x-auto sm:overflow-visible dc-no-scrollbar -mx-1 px-1 pb-0.5">
           <button
             type="button"
             onClick={() => setSelectedOccasion('all')}
             aria-pressed={selectedOccasion === 'all'}
-            className={`min-h-[42px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+            className={`min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               selectedOccasion === 'all'
                 ? 'bg-brand-teal text-white shadow-sm'
                 : 'bg-white text-brand-navy hover:shadow-sm'
@@ -154,7 +154,7 @@ export function ExperiencesClient() {
                 type="button"
                 onClick={() => setSelectedOccasion((prev) => (prev === occ ? 'all' : occ))}
                 aria-pressed={isSelected}
-                className={`min-h-[42px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   isSelected
                     ? 'bg-brand-teal text-white shadow-sm'
                     : 'bg-white text-brand-navy hover:shadow-sm'
@@ -168,19 +168,19 @@ export function ExperiencesClient() {
       </section>
 
       {/* Matching Venues */}
-      <section className="space-y-5">
+      <section className="space-y-4 sm:space-y-5">
         <p className="text-sm font-semibold text-brand-navy tabular-nums">
           {matchingVenues.length} matching {matchingVenues.length === 1 ? 'venue' : 'venues'}
         </p>
 
         {matchingVenues.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
             {matchingVenues.map((venue, idx) => (
               <VenueCard key={venue.id} venue={venue} priority={idx < 3} />
             ))}
           </div>
         ) : (
-          <div className="rounded-[28px] bg-white p-10 text-center border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-3">
+          <div className="rounded-2xl sm:rounded-[28px] bg-white p-6 sm:p-10 text-center border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-3">
             <p className="text-base font-bold text-brand-navy">
               No venues matched that combination of experience and occasion.
             </p>

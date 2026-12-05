@@ -66,6 +66,7 @@ export const MockSandboxProvider: PaymentProvider = {
       id: generateSecureToken('id'),
       bookingId: input.bookingId,
       bookingReference: input.bookingReference,
+      userId: input.userId ?? null,
       provider: 'mock_sandbox_gateway',
       providerReference: providerRef,
       amountMinor: input.amountMinor,

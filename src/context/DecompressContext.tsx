@@ -1514,7 +1514,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           try {
             await SupabaseData.createPayment({
               ...createdPayment!,
-              userId: updated.userId || '',
+              userId: updated.userId ?? null,
             });
           } catch {
             // Non-fatal
@@ -1709,9 +1709,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (userProfile?.emailVerified) {
         try {
           await SupabaseData.updateBooking(confirmedBooking.id, stripUndefined({ ...confirmedBooking }) as Partial<Booking>);
-          await SupabaseData.updatePayment(paidPayment.id, stripUndefined({ ...paidPayment, userId: confirmedBooking.userId || '' }) as Partial<Payment>);
+          await SupabaseData.updatePayment(paidPayment.id, stripUndefined({ ...paidPayment, userId: confirmedBooking.userId ?? null }) as Partial<Payment>);
           const { id, ...invoiceData } = invoice;
-          await SupabaseData.createInvoice(stripUndefined({ ...invoiceData, userId: confirmedBooking.userId || '' }));
+          await SupabaseData.createInvoice(stripUndefined({ ...invoiceData, userId: confirmedBooking.userId ?? null }));
         } catch {
           // Non-fatal in guest/sandbox mode
         }

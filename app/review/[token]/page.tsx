@@ -52,17 +52,17 @@ export default function VerifiedReviewPage({
   if (createdReview || alreadyReviewed) {
     const rev = createdReview || alreadyReviewed!;
     return (
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-14 space-y-6">
-        <div className="rounded-3xl bg-white p-6 sm:p-10 border border-brand-teal/30 space-y-5">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-8 sm:py-14 space-y-6">
+        <div className="rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-10 border border-brand-teal/30 space-y-5">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-teal shrink-0">
               <CheckCircle2 className="h-6 w-6 text-brand-teal" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <p className="text-xs font-semibold text-brand-teal-text">
                 Verified Review Published · Ref {rev.bookingReference}
               </p>
-              <h1 className="text-2xl font-bold text-brand-navy">
+              <h1 className="text-xl sm:text-2xl font-bold text-brand-navy">
                 Thank you for reviewing {rev.venueName}
               </h1>
             </div>
@@ -113,8 +113,8 @@ export default function VerifiedReviewPage({
 
   if (!booking || booking.status !== 'completed') {
     return (
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-brand-navy">Verified review link unavailable</h1>
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 sm:py-16 text-center space-y-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-brand-navy">Verified review link unavailable</h1>
         <p className="text-sm text-brand-navy/75 leading-relaxed">
           Reviews on Decompress are strictly tied to completed bookings and one-time links. This
           link may have already been used or the booking has not yet been marked Completed.
@@ -127,13 +127,13 @@ export default function VerifiedReviewPage({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 sm:py-14">
-      <div className="rounded-3xl bg-white p-6 sm:p-10 border border-brand-navy/15 space-y-6">
+    <div className="mx-auto max-w-2xl px-4 sm:px-6 py-6 sm:py-14">
+      <div className="rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-10 border border-brand-navy/15 space-y-5 sm:space-y-6">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-brand-teal-text">
             Verified Post-Event Review · {booking.reference}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">
+          <h1 className="text-xl sm:text-3xl font-bold text-brand-navy">
             How was your visit to {booking.venueName}?
           </h1>
           <p className="text-sm text-brand-navy/75">
@@ -156,7 +156,7 @@ export default function VerifiedReviewPage({
             <span className="block text-sm font-semibold text-brand-navy">
               Overall Star Rating (1–5) <span className="text-red-600">*</span>
             </span>
-            <div className="flex items-center gap-2" role="radiogroup" aria-label="Star rating">
+            <div className="flex items-center gap-0.5 sm:gap-2 flex-wrap" role="radiogroup" aria-label="Star rating">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -165,10 +165,10 @@ export default function VerifiedReviewPage({
                   aria-checked={rating === star}
                   aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
                   onClick={() => setRating(star)}
-                  className="p-1.5 rounded-xl hover:bg-surface-teal transition-colors cursor-pointer"
+                  className="p-1 sm:p-1.5 rounded-xl hover:bg-surface-teal transition-colors cursor-pointer"
                 >
                   <Star
-                    className={`h-9 w-9 transition-colors ${
+                    className={`h-8 w-8 sm:h-9 sm:w-9 transition-colors ${
                       star <= rating
                         ? 'fill-brand-yellow text-brand-yellow'
                         : 'text-brand-navy/20'
@@ -215,7 +215,7 @@ export default function VerifiedReviewPage({
             />
           </div>
 
-          <BrandButton type="submit" variant="primary" size="lg" disabled={submitting}>
+          <BrandButton type="submit" variant="primary" size="lg" disabled={submitting} className="w-full sm:w-auto">
             {submitting ? 'Publishing Verified Review...' : 'Submit Verified Review'}
           </BrandButton>
         </form>

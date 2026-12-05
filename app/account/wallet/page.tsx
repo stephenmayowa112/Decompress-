@@ -97,19 +97,19 @@ export default function AccountWalletPage() {
       ) : (
         <div className="space-y-6">
           {/* Balance Card */}
-          <div className="rounded-3xl bg-brand-navy text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="space-y-2">
+          <div className="rounded-2xl sm:rounded-3xl bg-brand-navy text-white p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
+            <div className="space-y-2 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-surface-teal">
-                <WalletIcon className="h-4 w-4 text-brand-teal" />
+                <WalletIcon className="h-4 w-4 text-brand-teal shrink-0" />
                 <span>Provider-Backed Mirror Balance</span>
               </div>
-              <p className="text-3xl sm:text-4xl font-bold tabular-nums">
+              <p className="text-2xl sm:text-4xl font-bold tabular-nums">
                 {wallet
                   ? formatCurrencyMinor(wallet.balanceMinor, wallet.currency)
                   : formatCurrencyMinor(0, siteSettings.defaultCurrency)}
               </p>
               {wallet && (
-                <p className="text-xs text-surface-teal/80 font-mono">
+                <p className="text-xs text-surface-teal/80 font-mono break-all">
                   Account Ref: {wallet.providerAccountRef}
                 </p>
               )}
@@ -126,7 +126,7 @@ export default function AccountWalletPage() {
           {feedback && (
             <div
               role="status"
-              className={`rounded-2xl px-4 py-3 text-sm border ${
+              className={`rounded-2xl px-4 py-3 text-sm border break-words ${
                 feedback.type === 'success'
                   ? 'bg-surface-teal border-brand-teal/30 text-brand-navy'
                   : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
@@ -137,7 +137,7 @@ export default function AccountWalletPage() {
           )}
 
           {/* Fund Wallet Form */}
-          <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+          <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
             <div className="space-y-1">
               <h2 className="text-lg font-bold text-brand-navy">Fund Wallet (Sandbox Provider)</h2>
               <p className="text-xs text-brand-navy/75">
@@ -146,13 +146,13 @@ export default function AccountWalletPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               {QUICK_FUND_NGN.map((amt) => (
                 <button
                   key={amt}
                   type="button"
                   onClick={() => setFundAmountNgn(String(amt))}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                  className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                     fundAmountNgn === String(amt)
                       ? 'bg-brand-navy text-white border-brand-navy'
                       : 'bg-surface text-brand-navy border-brand-navy/15 hover:bg-surface-teal'
@@ -194,7 +194,7 @@ export default function AccountWalletPage() {
 
           {/* Eligible Approved Bookings */}
           {eligibleApprovedBookings.length > 0 && (
-            <section className="rounded-2xl bg-surface-teal/50 p-5 sm:p-6 border border-brand-teal/25 space-y-4">
+            <section className="rounded-2xl bg-surface-teal/50 p-4 sm:p-6 border border-brand-teal/25 space-y-4">
               <h2 className="text-lg font-bold text-brand-navy">
                 Approved Bookings Ready for Wallet Checkout
               </h2>
@@ -207,7 +207,7 @@ export default function AccountWalletPage() {
                       key={bk.id}
                       className="rounded-xl bg-white p-4 border border-brand-navy/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <div className="space-y-0.5">
+                      <div className="space-y-0.5 min-w-0">
                         <p className="text-xs font-mono font-semibold text-brand-teal-text">
                           {bk.reference} · {bk.date}
                         </p>
@@ -222,6 +222,7 @@ export default function AccountWalletPage() {
                         size="sm"
                         disabled={!enoughBalance || payingBookingId === bk.id}
                         onClick={() => handlePayApproved(bk.id)}
+                        className="w-full sm:w-auto"
                       >
                         {payingBookingId === bk.id
                           ? 'Paying...'
@@ -237,7 +238,7 @@ export default function AccountWalletPage() {
           )}
 
           {/* Transaction History */}
-          <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+          <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
             <h2 className="text-lg font-bold text-brand-navy">Wallet Transaction History</h2>
             {walletTransactions.length === 0 ? (
               <p className="text-sm text-brand-navy/70">
@@ -252,7 +253,7 @@ export default function AccountWalletPage() {
                       key={tx.id}
                       className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
                         <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-surface-teal text-brand-teal-text shrink-0">
                           {isCredit ? (
                             <ArrowDownLeft className="h-4 w-4 text-brand-teal" />
@@ -260,16 +261,16 @@ export default function AccountWalletPage() {
                             <ArrowUpRight className="h-4 w-4 text-brand-navy" />
                           )}
                         </div>
-                        <div className="space-y-0.5">
+                        <div className="space-y-0.5 min-w-0">
                           <p className="text-sm font-semibold text-brand-navy">{tx.description}</p>
-                          <p className="text-xs text-brand-navy/65">
+                          <p className="text-xs text-brand-navy/65 break-words">
                             <span className="capitalize">{tx.type.replace(/_/g, ' ')}</span> ·{' '}
-                            <span className="font-mono">{tx.providerReference}</span> ·{' '}
+                            <span className="font-mono break-all">{tx.providerReference}</span> ·{' '}
                             {formatUtcTimestamp(tx.createdAtUtc, siteSettings.defaultTimezone)}
                           </p>
                         </div>
                       </div>
-                      <div className="text-left sm:text-right pl-11 sm:pl-0 shrink-0">
+                      <div className="flex sm:block items-center justify-between gap-2 pl-11 sm:pl-0 text-left sm:text-right shrink-0">
                         <p
                           className={`text-sm font-bold tabular-nums ${
                             isCredit ? 'text-brand-teal-text' : 'text-brand-navy'

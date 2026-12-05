@@ -91,22 +91,22 @@ export default function PlanEventPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-12">
-      <div className="space-y-3 max-w-2xl">
+    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-7 sm:py-16 space-y-7 sm:space-y-12">
+      <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
         <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-teal-text">
           Event Planning &amp; Coordination
         </p>
-        <h1 className="text-3xl sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.1] text-brand-navy">
+        <h1 className="text-[1.7rem] sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.12] text-brand-navy">
           Let Decompress coordinate while you enjoy the occasion.
         </h1>
-        <p className="text-base text-brand-navy/75 leading-relaxed">
+        <p className="text-[14.5px] sm:text-base text-brand-navy/75 leading-relaxed">
           Choose from three structured service levels and four optional creative and coordination
           add-ons. Our team reviews every brief and sends a tailored quote directly to your inbox.
         </p>
       </div>
 
       {/* 3 Service Levels (Interactive Minimal Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-6">
         {SEED_EVENT_SERVICE_LEVELS.map((level, idx) => {
           const isSelected = serviceLevel === level.id;
           return (
@@ -115,7 +115,7 @@ export default function PlanEventPage() {
               type="button"
               onClick={() => setServiceLevel(level.id)}
               aria-pressed={isSelected}
-              className={`text-left rounded-[28px] p-7 sm:p-8 transition-all duration-300 ease-out cursor-pointer space-y-3 hover:-translate-y-1 ${
+              className={`text-left rounded-2xl sm:rounded-[28px] p-4 sm:p-8 transition-all duration-300 ease-out cursor-pointer space-y-2 sm:space-y-3 hover:-translate-y-1 ${
                 isSelected
                   ? 'bg-brand-navy text-white shadow-[0_20px_44px_rgba(18,59,96,0.18)]'
                   : 'bg-surface-teal text-brand-navy hover:shadow-[0_18px_36px_rgba(18,59,96,0.08)]'
@@ -129,14 +129,14 @@ export default function PlanEventPage() {
                 0{idx + 1} · {isSelected ? 'Selected' : 'Service Level'}
               </span>
               <h2
-                className={`text-xl font-bold tracking-[-0.015em] ${
+                className={`text-lg sm:text-xl font-bold tracking-[-0.015em] ${
                   isSelected ? 'text-white' : 'text-brand-navy'
                 }`}
               >
                 {level.name}
               </h2>
               <p
-                className={`text-sm leading-relaxed ${
+                className={`text-xs sm:text-sm leading-relaxed ${
                   isSelected ? 'text-surface-teal/85' : 'text-brand-navy/75'
                 }`}
               >
@@ -148,22 +148,22 @@ export default function PlanEventPage() {
       </div>
 
       {/* 4 Optional Add-Ons */}
-      <div className="rounded-[28px] bg-surface-teal p-7 sm:p-9 space-y-6">
-        <div className="space-y-1.5">
-          <h2 className="text-2xl font-bold tracking-[-0.02em] text-brand-navy">
+      <div className="rounded-2xl sm:rounded-[28px] bg-surface-teal p-4 sm:p-9 space-y-4 sm:space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-brand-navy">
             Optional Event Add-Ons
           </h2>
-          <p className="text-sm text-brand-navy/75">
+          <p className="text-xs sm:text-sm text-brand-navy/75">
             Select any optional add-ons below to include them in your quotation brief.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {addOns.map((addon) => {
             const checked = selectedAddOnIds.includes(addon.id);
             return (
               <label
                 key={addon.id}
-                className={`flex items-start gap-3.5 rounded-2xl p-5 border-2 cursor-pointer transition-all duration-200 ${
+                className={`flex items-start gap-3 rounded-2xl p-4 sm:p-5 border-2 cursor-pointer transition-all duration-200 ${
                   checked
                     ? 'bg-white border-brand-teal shadow-[0_10px_24px_rgba(19,166,163,0.12)]'
                     : 'bg-white border-transparent shadow-[0_2px_10px_rgba(18,59,96,0.04)] hover:border-brand-teal/40'
@@ -264,13 +264,13 @@ export default function PlanEventPage() {
           </div>
         </div>
       ) : (
-        <section className="rounded-[28px] bg-white p-7 sm:p-10 border border-brand-navy/8 shadow-[0_12px_40px_rgba(18,59,96,0.06)] space-y-6">
+        <section className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-10 border border-brand-navy/8 shadow-[0_12px_40px_rgba(18,59,96,0.06)] space-y-5 sm:space-y-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-brand-teal-text">
               <Sparkles className="h-4 w-4 text-brand-teal" />
               <span>Custom Quotation Brief</span>
             </div>
-            <h2 className="text-2xl font-bold text-brand-navy">
+            <h2 className="text-xl sm:text-2xl font-bold text-brand-navy">
               Submit Your Event Planning Request
             </h2>
             <p className="text-sm text-brand-navy/75">
@@ -324,7 +324,7 @@ export default function PlanEventPage() {
                 </select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label htmlFor="ev-date" className="block text-sm font-semibold text-brand-navy">
                   Preferred Event Date <span className="text-red-600">*</span>
                 </label>
@@ -334,7 +334,7 @@ export default function PlanEventPage() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
+                  className="w-full max-w-full min-h-[44px] rounded-xl border border-brand-navy/20 bg-white px-3.5 py-2.5 text-sm text-brand-navy focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/25"
                 />
               </div>
 

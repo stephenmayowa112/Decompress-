@@ -67,27 +67,31 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
     : `/book/${venue.slug}`;
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+    <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 py-6 sm:py-14 space-y-6 sm:space-y-8">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-brand-navy/65">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm text-brand-navy/65"
+      >
         <Link href="/" className="hover:underline text-brand-teal-text font-semibold">
           Home
-        </Link>{' '}
-        <span aria-hidden="true">·</span>{' '}
+        </Link>
+        <span aria-hidden="true">·</span>
         <Link href="/venues" className="hover:underline text-brand-teal-text font-semibold">
           Venues
-        </Link>{' '}
-        <span aria-hidden="true">·</span> <span className="text-brand-navy">{venue.name}</span>
+        </Link>
+        <span aria-hidden="true">·</span>
+        <span className="text-brand-navy font-medium truncate">{venue.name}</span>
       </nav>
 
       {/* Responsive CSS Grid:
           Mobile (< lg): Hero & Header -> Sticky/Summary Budget Range & Book Now Card -> Details & Reviews
           Desktop (lg+): 2/3 Left Column (Hero, Header, Details) + 1/3 Right Sticky Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 items-start">
         {/* Block 1 (Col 1 on lg): Gallery & Venue Header */}
-        <div className="lg:col-span-2 lg:col-start-1 space-y-6 min-w-0">
-          <div className="space-y-3">
-            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-[28px] bg-brand-navy shadow-[0_18px_44px_rgba(18,59,96,0.12)]">
+        <div className="lg:col-span-2 lg:col-start-1 space-y-5 sm:space-y-6 min-w-0">
+          <div className="space-y-2.5 sm:space-y-3">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-2xl sm:rounded-[28px] bg-brand-navy shadow-[0_18px_44px_rgba(18,59,96,0.12)]">
               {!imgError && activePhotoUrl ? (
                 <Image
                   src={activePhotoUrl}
@@ -148,21 +152,27 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
             )}
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5 sm:space-y-3">
             {/* Unboxed metadata line */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-semibold text-brand-teal-text">
               <span>{categoryLabels.join(' · ')}</span>
               <span aria-hidden="true">·</span>
               <span className="capitalize">{venue.setting} setting</span>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <h1 className="text-2xl sm:text-4xl font-bold text-brand-navy leading-tight">
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-[1.6rem] sm:text-4xl font-bold text-brand-navy leading-tight min-w-0">
                 {venue.name}
               </h1>
               <FavouriteButton
                 venueId={venue.id}
                 venueName={venue.name}
-                className="self-start shrink-0"
+                compact
+                className="shrink-0 sm:hidden"
+              />
+              <FavouriteButton
+                venueId={venue.id}
+                venueName={venue.name}
+                className="hidden sm:inline-flex shrink-0"
               />
             </div>
             <p className="flex items-start gap-2 text-sm sm:text-base text-brand-navy/80">
@@ -175,7 +185,7 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
         </div>
 
         {/* Block 2 (Appears right below Header on mobile, spans sticky right sidebar on lg+): Budget Range & Booking CTA */}
-        <aside className="lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 rounded-[28px] bg-white p-6 sm:p-7 border border-brand-navy/8 shadow-[0_14px_40px_rgba(18,59,96,0.08)] space-y-5">
+        <aside className="lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 rounded-2xl sm:rounded-[28px] bg-white p-5 sm:p-7 border border-brand-navy/8 shadow-[0_14px_40px_rgba(18,59,96,0.08)] space-y-4 sm:space-y-5">
           <div className="space-y-1">
             <span className="text-xs font-medium text-brand-navy/65">Indicative Budget Range</span>
             <p className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
@@ -303,7 +313,7 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
           )}
 
           {/* Additional Decompress Services (Service Levels & Optional Add-Ons) */}
-          <section className="rounded-[28px] bg-surface-teal p-6 sm:p-8 space-y-5">
+          <section className="rounded-2xl sm:rounded-[28px] bg-surface-teal p-5 sm:p-8 space-y-4 sm:space-y-5">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.08em] uppercase text-brand-teal-text">
                 <Sparkles className="h-4 w-4 text-brand-teal shrink-0" />
@@ -318,7 +328,7 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
               {SEED_EVENT_SERVICE_LEVELS.map((level) => (
                 <div
                   key={level.id}
@@ -354,7 +364,7 @@ export function VenueDetailClient({ slug }: VenueDetailClientProps) {
 
           {/* Ratings & Verified Reviews */}
           {(venue.ratingAverage > 0 || venue.reviewCount > 0 || venueReviews.length > 0) && (
-            <section className="rounded-[28px] bg-white p-6 sm:p-7 border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-4">
+            <section className="rounded-2xl sm:rounded-[28px] bg-white p-5 sm:p-7 border border-brand-navy/8 shadow-[0_8px_28px_rgba(18,59,96,0.05)] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <h2 className="text-lg sm:text-xl font-bold text-brand-navy">
                   Verified Guest Reviews

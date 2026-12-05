@@ -27,7 +27,7 @@ export default function AccountFavouritesPage() {
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white p-6 sm:p-10 border border-brand-navy/15 text-center space-y-4">
+        <div className="rounded-2xl bg-white p-5 sm:p-10 border border-brand-navy/15 text-center space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-teal text-brand-teal-text">
             <Heart className="h-6 w-6 text-brand-teal" />
           </div>

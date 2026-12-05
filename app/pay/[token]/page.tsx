@@ -46,8 +46,8 @@ export default function TokenisedPaymentPage({
 
   if (!payment || !booking) {
     return (
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-brand-navy">Payment link not found</h1>
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 sm:py-16 text-center space-y-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-brand-navy">Payment link not found</h1>
         <p className="text-sm text-brand-navy/75">
           This payment link may have expired or does not match an approved booking in this session.
         </p>
@@ -101,14 +101,14 @@ export default function TokenisedPaymentPage({
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
-      <div className="rounded-3xl bg-white p-6 sm:p-10 border border-brand-navy/15 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-6 sm:py-14 space-y-5 sm:space-y-6">
+      <div className="rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-10 border border-brand-navy/15 space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <p className="text-xs font-semibold text-brand-teal-text">
               Decompress Secure Payment · Ref {booking.reference}
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">
+            <h1 className="text-xl sm:text-3xl font-bold text-brand-navy">
               {isPaid ? 'Booking Confirmed & Paid' : `Complete Payment for ${booking.venueName}`}
             </h1>
           </div>
@@ -123,7 +123,7 @@ export default function TokenisedPaymentPage({
         </div>
 
         {/* Booking Summary Grid */}
-        <div className="rounded-2xl bg-surface p-5 border border-brand-navy/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div className="rounded-2xl bg-surface p-4 sm:p-5 border border-brand-navy/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
             <span className="block text-xs text-brand-navy/65">Venue</span>
             <span className="font-semibold text-brand-navy">{booking.venueName}</span>
@@ -157,15 +157,15 @@ export default function TokenisedPaymentPage({
 
         {isPaid && activeInvoice ? (
           <div className="space-y-5">
-            <div className="rounded-2xl bg-surface-teal p-5 border border-brand-teal/30 flex items-start gap-3">
+            <div className="rounded-2xl bg-surface-teal p-4 sm:p-5 border border-brand-teal/30 flex items-start gap-3">
               <CheckCircle2 className="h-6 w-6 text-brand-teal shrink-0 mt-0.5" />
-              <div className="space-y-1 text-sm">
+              <div className="space-y-1 text-sm min-w-0">
                 <p className="font-bold text-brand-navy">
                   Payment Verified (Invoice {activeInvoice.invoiceNumber})
                 </p>
                 <p className="text-brand-navy/80">
                   Your booking at <strong>{booking.venueName}</strong> is confirmed. Provider
-                  reference: <span className="font-mono">{payment.providerReference}</span>.
+                  reference: <span className="font-mono break-all">{payment.providerReference}</span>.
                 </p>
                 <p className="text-xs text-brand-navy/65">
                   Issued: {formatUtcTimestamp(activeInvoice.issuedAtUtc, siteSettings.defaultTimezone)}
@@ -180,6 +180,7 @@ export default function TokenisedPaymentPage({
                 variant="primary"
                 size="md"
                 onClick={() => downloadInvoicePdf(activeInvoice, siteSettings.defaultTimezone)}
+                className="w-full sm:w-auto"
               >
                 <Download className="h-4 w-4 mr-2 inline" />
                 Download PDF Invoice
@@ -195,7 +196,7 @@ export default function TokenisedPaymentPage({
             </div>
           </div>
         ) : siteSettings.guestPaymentMode === 'wallet_only' && !currentUser ? (
-          <div className="rounded-2xl bg-[#FFF3E8] p-5 border border-[#FDBA74] space-y-3">
+          <div className="rounded-2xl bg-[#FFF3E8] p-4 sm:p-5 border border-[#FDBA74] space-y-3">
             <p className="text-sm font-bold text-[#9A3412]">
               Sign in required for Wallet-Only Payment Mode
             </p>
@@ -215,7 +216,7 @@ export default function TokenisedPaymentPage({
         ) : (
           <div className="space-y-4">
             {siteSettings.guestPaymentMode !== 'wallet_only' && (
-              <div className="rounded-2xl border border-brand-navy/15 p-5 space-y-4">
+              <div className="rounded-2xl border border-brand-navy/15 p-4 sm:p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <CreditCard className="h-5 w-5 text-brand-teal shrink-0 mt-0.5" />
@@ -247,7 +248,7 @@ export default function TokenisedPaymentPage({
             )}
 
             {siteSettings.walletEnabled && (
-              <div className="rounded-2xl border border-brand-teal/25 bg-surface-teal/40 p-5 space-y-3">
+              <div className="rounded-2xl border border-brand-teal/25 bg-surface-teal/40 p-4 sm:p-5 space-y-3">
                 <div className="flex items-start gap-3">
                   <WalletIcon className="h-5 w-5 text-brand-teal shrink-0 mt-0.5" />
                   <div className="space-y-1">
@@ -277,6 +278,7 @@ export default function TokenisedPaymentPage({
                       size="md"
                       disabled={processing}
                       onClick={handleWalletCheckout}
+                      className="w-full sm:w-auto"
                     >
                       {processing ? 'Processing Wallet Payment...' : 'Pay Using Wallet Balance'}
                     </BrandButton>
@@ -310,11 +312,11 @@ export default function TokenisedPaymentPage({
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-xs text-brand-navy/65">
-        <ShieldCheck className="h-4 w-4 text-brand-teal" />
+      <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-brand-navy/65 text-center">
+        <ShieldCheck className="h-4 w-4 text-brand-teal shrink-0" />
         <span>
           Need assistance with booking {booking.reference}? Contact{' '}
-          <a href={`mailto:${siteSettings.supportEmail}`} className="underline font-semibold">
+          <a href={`mailto:${siteSettings.supportEmail}`} className="underline font-semibold break-all sm:break-normal">
             {siteSettings.supportEmail}
           </a>
         </span>

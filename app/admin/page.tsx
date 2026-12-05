@@ -78,16 +78,16 @@ export default function AdminDashboardPage() {
   const activeEmail = emailLogs.find((e) => e.id === selectedEmailId) || emailLogs[0] || null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-6">
       {/* Branded Admin Header */}
-      <div className="rounded-3xl bg-brand-navy text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
+      <div className="rounded-2xl sm:rounded-3xl bg-brand-navy text-white p-4 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-surface-teal">
-            <ShieldCheck className="h-4 w-4 text-brand-teal" />
+            <ShieldCheck className="h-4 w-4 text-brand-teal shrink-0" />
             <span>Decompress Operations &amp; Concierge Admin</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Admin Operations Console</h1>
-          <p className="text-sm text-surface-teal/85 max-w-2xl">
+          <h1 className="text-xl sm:text-3xl font-bold">Admin Operations Console</h1>
+          <p className="text-xs sm:text-sm text-surface-teal/85 max-w-2xl">
             Manage booking approvals, tokenised payment links, commercial settlements, event
             planning quotations, live FAQ publishing, Verified review moderation, and support
             enquiries.
@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
 
         <div className="shrink-0 text-xs text-surface-teal/90 space-y-1">
           {isAdminUser ? (
-            <p className="font-semibold">
+            <p className="font-semibold break-words">
               Signed in as Superuser ({currentUser?.email})
             </p>
           ) : (
@@ -119,52 +119,52 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Top KPI Summary Shortcuts */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4">
         <button
           type="button"
           onClick={() => setActiveTab('bookings')}
-          className="text-left rounded-2xl bg-white p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
+          className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
         >
           <span className="block text-xs text-brand-navy/65">Pending Bookings</span>
-          <span className="text-2xl font-bold text-brand-navy tabular-nums">
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
             {pendingBookingsCount}
           </span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('bookings')}
-          className="text-left rounded-2xl bg-white p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
+          className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
         >
           <span className="block text-xs text-brand-navy/65">Awaiting Payment</span>
-          <span className="text-2xl font-bold text-brand-navy tabular-nums">
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
             {approvedAwaitingPayCount}
           </span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('events')}
-          className="text-left rounded-2xl bg-white p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
+          className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
         >
           <span className="block text-xs text-brand-navy/65">New Event Briefs</span>
-          <span className="text-2xl font-bold text-brand-navy tabular-nums">{newEventsCount}</span>
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">{newEventsCount}</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('cms')}
-          className="text-left rounded-2xl bg-white p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
+          className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
         >
           <span className="block text-xs text-brand-navy/65">Verified Reviews</span>
-          <span className="text-2xl font-bold text-brand-navy tabular-nums">
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
             {visibleReviewsCount}
           </span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('cms')}
-          className="text-left rounded-2xl bg-white p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer col-span-2 md:col-span-1"
+          className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer col-span-2 md:col-span-1"
         >
           <span className="block text-xs text-brand-navy/65">Open Enquiries</span>
-          <span className="text-2xl font-bold text-brand-navy tabular-nums">
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
             {openSupportCount}
           </span>
         </button>
@@ -174,7 +174,7 @@ export default function AdminDashboardPage() {
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="flex items-center gap-2 overflow-x-auto pb-1"
+        className="flex items-center gap-2 overflow-x-auto dc-no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1"
       >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -206,7 +206,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'cms' && <AdminCmsTab />}
         {activeTab === 'settings' && <AdminVenuesSettingsTab />}
         {activeTab === 'emails' && (
-          <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-4">
+          <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
             <div className="space-y-1">
               <h2 className="text-lg font-bold text-brand-navy">
                 Transactional Email Dispatch Log
@@ -224,7 +224,7 @@ export default function AdminDashboardPage() {
               </p>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="space-y-2 max-h-[520px] overflow-y-auto">
+                <div className="space-y-2 max-h-[360px] lg:max-h-[520px] overflow-y-auto">
                   {emailLogs.map((log) => (
                     <button
                       key={log.id}
@@ -236,13 +236,13 @@ export default function AdminDashboardPage() {
                           : 'bg-surface border-brand-navy/10 hover:bg-surface-teal/40'
                       }`}
                     >
-                      <p className="text-[11px] font-mono font-bold text-brand-teal-text">
+                      <p className="text-[11px] font-mono font-bold text-brand-teal-text truncate">
                         {log.template} · {log.relatedReference}
                       </p>
                       <p className="text-xs font-bold text-brand-navy line-clamp-1">
                         {log.subject}
                       </p>
-                      <p className="text-[11px] text-brand-navy/65">
+                      <p className="text-[11px] text-brand-navy/65 truncate">
                         To: {log.to} ·{' '}
                         {formatUtcTimestamp(log.sentAtUtc, siteSettings.defaultTimezone)}
                       </p>
@@ -251,12 +251,12 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {activeEmail && (
-                  <div className="lg:col-span-2 rounded-2xl border border-brand-navy/15 overflow-hidden bg-surface">
-                    <div className="p-4 bg-white border-b border-brand-navy/10 space-y-1 text-xs">
+                  <div className="lg:col-span-2 min-w-0 rounded-2xl border border-brand-navy/15 overflow-hidden bg-surface">
+                    <div className="p-4 bg-white border-b border-brand-navy/10 space-y-1 text-xs break-words">
                       <p className="font-bold text-brand-navy text-sm">{activeEmail.subject}</p>
                       <p className="text-brand-navy/70">
                         To: <strong>{activeEmail.to}</strong> · Template:{' '}
-                        <span className="font-mono">{activeEmail.template}</span>
+                        <span className="font-mono break-all">{activeEmail.template}</span>
                       </p>
                       <p className="text-brand-navy/65">{activeEmail.plainTextBody}</p>
                     </div>
@@ -264,7 +264,7 @@ export default function AdminDashboardPage() {
                       title={`Email preview ${activeEmail.subject}`}
                       sandbox=""
                       srcDoc={activeEmail.htmlBody}
-                      className="w-full h-[420px] bg-white"
+                      className="w-full h-[300px] sm:h-[420px] bg-white"
                     />
                   </div>
                 )}

@@ -27,8 +27,8 @@ export function LoginClient() {
 
   if (currentUser) {
     return (
-      <div className="mx-auto max-w-lg px-4 sm:px-6 py-12 sm:py-16">
-        <div className="rounded-2xl bg-white p-6 sm:p-8 border border-brand-navy/15 space-y-5 text-center">
+      <div className="mx-auto max-w-lg px-4 sm:px-6 py-8 sm:py-16">
+        <div className="rounded-2xl bg-white p-5 sm:p-8 border border-brand-navy/15 space-y-5 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-teal text-brand-teal-text">
             <CheckCircle2 className="h-6 w-6 text-brand-teal" />
           </div>
@@ -111,7 +111,7 @@ export function LoginClient() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 sm:px-6 py-10 sm:py-14 space-y-6">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-6 sm:py-14 space-y-5 sm:space-y-6">
       <div className="text-center">
         <Link
           href="/"
@@ -123,13 +123,13 @@ export function LoginClient() {
       </div>
       <div className="space-y-2 text-center">
         <p className="text-xs sm:text-sm font-semibold text-brand-teal-text">Member Access</p>
-        <h1 className="text-3xl font-bold text-brand-navy">Sign in to Decompress</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-brand-navy">Sign in to Decompress</h1>
         <p className="text-sm text-brand-navy/75">
           Access your booking dashboard, saved venues, wallet, and profile settings.
         </p>
       </div>
 
-      <div className="rounded-2xl bg-white p-5 sm:p-8 border border-brand-navy/15 space-y-6">
+      <div className="rounded-2xl bg-white p-4 sm:p-8 border border-brand-navy/15 space-y-5 sm:space-y-6">
         {errorMsg && (
           <div
             role="alert"

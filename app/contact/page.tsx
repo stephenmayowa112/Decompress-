@@ -52,15 +52,15 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-      <div className="space-y-3 max-w-2xl">
+    <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8 py-7 sm:py-16 space-y-7 sm:space-y-10">
+      <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
         <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-teal-text">
           Customer Care &amp; Support
         </p>
-        <h1 className="text-3xl sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.1] text-brand-navy">
+        <h1 className="text-[1.7rem] sm:text-[44px] font-bold tracking-[-0.03em] leading-[1.12] text-brand-navy">
           Talk to our concierge team.
         </h1>
-        <p className="text-base text-brand-navy/75 leading-relaxed">
+        <p className="text-[14.5px] sm:text-base text-brand-navy/75 leading-relaxed">
           Have a question about a venue, a booking reference (DCP-XXXXXX), or event coordination?
           Reach our team directly or browse our{' '}
           <Link href="/faq" className="text-brand-teal-text font-semibold underline underline-offset-4">
@@ -70,46 +70,52 @@ export default function ContactPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="rounded-[24px] bg-surface-teal p-6 space-y-3 min-w-0">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
+        <div className="rounded-2xl sm:rounded-[24px] bg-surface-teal p-4 sm:p-6 flex items-center gap-3.5 md:block md:space-y-3 min-w-0">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white shadow-sm shrink-0">
             <Mail className="h-5 w-5 text-brand-teal" />
           </div>
-          <h2 className="text-base font-bold text-brand-navy">Customer-Care Email</h2>
-          <a
-            href={`mailto:${siteSettings.supportEmail}`}
-            className="block text-sm font-semibold text-brand-teal-text underline underline-offset-4 break-words"
-          >
-            {siteSettings.supportEmail}
-          </a>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-sm sm:text-base font-bold text-brand-navy">Customer-Care Email</h2>
+            <a
+              href={`mailto:${siteSettings.supportEmail}`}
+              className="block text-xs sm:text-sm font-semibold text-brand-teal-text underline underline-offset-4 break-all sm:break-words"
+            >
+              {siteSettings.supportEmail}
+            </a>
+          </div>
         </div>
 
-        <div className="rounded-[24px] bg-surface-teal p-6 space-y-3 min-w-0">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm">
+        <div className="rounded-2xl sm:rounded-[24px] bg-surface-teal p-4 sm:p-6 flex items-center gap-3.5 md:block md:space-y-3 min-w-0">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white shadow-sm shrink-0">
             <Phone className="h-5 w-5 text-brand-teal" />
           </div>
-          <h2 className="text-base font-bold text-brand-navy">Customer-Care Phone</h2>
-          <a
-            href={`tel:${siteSettings.supportPhone.replace(/\s+/g, '')}`}
-            className="block text-sm font-semibold text-brand-teal-text underline underline-offset-4 break-words"
-          >
-            {siteSettings.supportPhone}
-          </a>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-sm sm:text-base font-bold text-brand-navy">Customer-Care Phone</h2>
+            <a
+              href={`tel:${siteSettings.supportPhone.replace(/\s+/g, '')}`}
+              className="block text-xs sm:text-sm font-semibold text-brand-teal-text underline underline-offset-4 break-words"
+            >
+              {siteSettings.supportPhone}
+            </a>
+          </div>
         </div>
 
-        <div className="rounded-[24px] bg-surface-teal p-6 space-y-3 min-w-0">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm">
+        <div className="rounded-2xl sm:rounded-[24px] bg-surface-teal p-4 sm:p-6 flex items-center gap-3.5 md:block md:space-y-3 min-w-0">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white shadow-sm shrink-0">
             <Clock className="h-5 w-5 text-brand-teal" />
           </div>
-          <h2 className="text-base font-bold text-brand-navy">Support Hours</h2>
-          <p className="text-sm text-brand-navy/75 leading-relaxed">{siteSettings.supportHours}</p>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-sm sm:text-base font-bold text-brand-navy">Support Hours</h2>
+            <p className="text-xs sm:text-sm text-brand-navy/75 leading-relaxed">{siteSettings.supportHours}</p>
+          </div>
         </div>
       </div>
 
       {/* Public Support Enquiry Form */}
-      <section className="rounded-[28px] bg-white p-7 sm:p-10 border border-brand-navy/8 shadow-[0_12px_40px_rgba(18,59,96,0.06)] space-y-6">
+      <section className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-10 border border-brand-navy/8 shadow-[0_12px_40px_rgba(18,59,96,0.06)] space-y-5 sm:space-y-6">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-[-0.02em] text-brand-navy">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-brand-navy">
             Send a Support Enquiry
           </h2>
           <p className="text-sm text-brand-navy/75">
