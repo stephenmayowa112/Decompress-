@@ -397,6 +397,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   const SUPER_ADMIN_EMAILS = new Set([
     'stephenmayowa112@gmail.com',
     'onwukavivian9@gmail.com',
+    'decompresshub@gmail.com',
   ]);
 
   // SUPABASE AUTH: Check email verification status from Supabase user
@@ -491,8 +492,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     const normalizedEmail = (user.email || '').trim().toLowerCase();
     const userIsAdmin =
       (user.email_confirmed_at || user.confirmed_at) &&
-      (normalizedEmail === 'stephenmayowa112@gmail.com' ||
-        normalizedEmail === 'onwukavivian9@gmail.com');
+      SUPER_ADMIN_EMAILS.has(normalizedEmail);
     
     // SUPABASE AUTH: Check email verification status
     const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);

@@ -339,7 +339,7 @@ export function HomeClient() {
             )}
 
             {/* Desktop Instant Search Bar inside Hero */}
-            <div className="hidden sm:block mt-9 space-y-3.5">
+            <div className="relative z-20 hidden sm:block mt-9 space-y-3.5">
               <form
                 onSubmit={handleHeroSearchSubmit}
                 className="mx-auto flex flex-row items-center gap-3 max-w-[660px]"
