@@ -5,6 +5,7 @@
 
 import { createClient } from './client';
 import { createAdminClient } from './admin';
+import { toDatabase, fromDatabase, fromDatabaseArray, prepareForInsert } from './transforms';
 import type {
   UserProfile,
   Venue,
@@ -244,17 +245,20 @@ export async function getBooking(bookingId: string): Promise<Booking | null> {
 /**
  * Create a new booking
  */
-export async function createBooking(booking: Omit<Booking, 'id' | 'created_at' | 'updated_at'>) {
+export async function createBooking(booking: Omit<Booking, 'created_at' | 'updated_at'>) {
   const supabase = createClient();
+  
+  // Transform to database format and prepare for insert
+  const dbBooking = toDatabase(prepareForInsert(booking, { keepId: true }));
   
   const { data, error } = await supabase
     .from('bookings')
-    .insert(booking)
+    .insert(dbBooking)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Booking;
+  return fromDatabase<Booking>(data);
 }
 
 /**
