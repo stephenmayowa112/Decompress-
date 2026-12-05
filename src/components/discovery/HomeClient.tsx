@@ -233,14 +233,22 @@ export function HomeClient() {
                       opacity: 0,
                       y: prefersReducedMotion ? 0 : 8,
                     }}
-                    animate={{ opacity: 1, y: 0 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      transition: {
+                        duration: prefersReducedMotion ? 0.15 : 0.8,
+                        delay: prefersReducedMotion ? 0 : 0.3,
+                        ease: [0.22, 0.61, 0.36, 1],
+                      },
+                    }}
                     exit={{
                       opacity: 0,
                       y: prefersReducedMotion ? 0 : -8,
-                    }}
-                    transition={{
-                      duration: prefersReducedMotion ? 0.15 : 0.55,
-                      ease: [0.22, 0.61, 0.36, 1],
+                      transition: {
+                        duration: prefersReducedMotion ? 0.15 : 0.7,
+                        ease: [0.22, 0.61, 0.36, 1],
+                      },
                     }}
                     className="col-start-1 row-start-1 inline-block whitespace-nowrap text-white sm:text-[#63E6DC]"
                   >
