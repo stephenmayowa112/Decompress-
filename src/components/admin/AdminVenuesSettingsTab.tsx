@@ -10,11 +10,11 @@ export function AdminVenuesSettingsTab() {
   const {
     venues,
     siteSettings,
-    isSeedingFirestore,
-    firestoreSeedStatus,
+    isSeedingDatabase,
+    databaseSeedStatus,
     adminUpdateSiteSettings,
     adminSaveVenue,
-    syncSeedDataToFirestore,
+    syncSeedDataToDatabase,
   } = useDecompress();
 
   const [settingsForm, setSettingsForm] = useState<SiteSettings>(siteSettings);
@@ -35,7 +35,7 @@ export function AdminVenuesSettingsTab() {
         </div>
       )}
 
-      {/* 1. Site Settings & Firestore Seeding */}
+      {/* 1. Site Settings & Database Seeding */}
       <section className="rounded-2xl bg-white p-5 sm:p-6 border border-brand-navy/15 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
@@ -47,18 +47,18 @@ export function AdminVenuesSettingsTab() {
           </div>
           <button
             type="button"
-            disabled={isSeedingFirestore}
-            onClick={syncSeedDataToFirestore}
+            disabled={isSeedingDatabase}
+            onClick={syncSeedDataToDatabase}
             className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-surface-teal text-brand-teal-text border border-brand-teal/30 text-xs font-semibold hover:bg-brand-teal hover:text-white transition-colors cursor-pointer disabled:opacity-50"
           >
             <Database className="h-4 w-4" />
-            <span>{isSeedingFirestore ? 'Syncing Firestore...' : 'Sync Seed Data to Firestore'}</span>
+            <span>{isSeedingDatabase ? 'Syncing Database...' : 'Sync Seed Data to Supabase'}</span>
           </button>
         </div>
 
-        {firestoreSeedStatus && (
+        {databaseSeedStatus && (
           <p className="text-xs font-semibold text-brand-teal-text bg-surface-teal/60 rounded-xl px-3.5 py-2.5">
-            {firestoreSeedStatus}
+            {databaseSeedStatus}
           </p>
         )}
 

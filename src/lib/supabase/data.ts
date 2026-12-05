@@ -181,17 +181,22 @@ export async function getWalletTransactions(userId: string): Promise<WalletTrans
 /**
  * Create a wallet transaction
  */
-export async function createWalletTransaction(transaction: Omit<WalletTransaction, 'id' | 'created_at'>) {
+export async function createWalletTransaction(transaction: Partial<WalletTransaction>) {
   const supabase = createClient();
+  
+  const { id, createdAtUtc, ...txData } = transaction;
+  const dbTransaction = toDatabase(txData);
+  
+  if (id) dbTransaction.id = id;
   
   const { data, error } = await supabase
     .from('wallet_transactions')
-    .insert(transaction)
+    .insert(dbTransaction)
     .select()
     .single();
 
   if (error) throw error;
-  return data as WalletTransaction;
+  return fromDatabase<WalletTransaction>(data);
 }
 
 // ============================================================================
@@ -245,11 +250,17 @@ export async function getBooking(bookingId: string): Promise<Booking | null> {
 /**
  * Create a new booking
  */
-export async function createBooking(booking: Omit<Booking, 'created_at' | 'updated_at'>) {
+export async function createBooking(booking: Partial<Booking>) {
   const supabase = createClient();
   
   // Transform to database format and prepare for insert
-  const dbBooking = toDatabase(prepareForInsert(booking, { keepId: true }));
+  const { id, createdAtUtc, updatedAtUtc, ...bookingData } = booking;
+  const dbBooking = toDatabase(bookingData);
+  
+  // Keep ID if provided (for consistency with client-generated IDs)
+  if (id) {
+    dbBooking.id = id;
+  }
   
   const { data, error } = await supabase
     .from('bookings')
@@ -335,17 +346,22 @@ export async function getPayments(): Promise<Payment[]> {
 /**
  * Create a payment
  */
-export async function createPayment(payment: Omit<Payment, 'id' | 'created_at' | 'updated_at'>) {
+export async function createPayment(payment: Partial<Payment>) {
   const supabase = createClient();
+  
+  const { id, createdAtUtc, updatedAtUtc, ...paymentData } = payment;
+  const dbPayment = toDatabase(paymentData);
+  
+  if (id) dbPayment.id = id;
   
   const { data, error } = await supabase
     .from('payments')
-    .insert(payment)
+    .insert(dbPayment)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Payment;
+  return fromDatabase<Payment>(data);
 }
 
 /**
@@ -388,17 +404,22 @@ export async function getInvoices(): Promise<Invoice[]> {
 /**
  * Create an invoice
  */
-export async function createInvoice(invoice: Omit<Invoice, 'id' | 'created_at' | 'updated_at'>) {
+export async function createInvoice(invoice: Partial<Invoice>) {
   const supabase = createClient();
+  
+  const { id, createdAtUtc, updatedAtUtc, ...invoiceData } = invoice;
+  const dbInvoice = toDatabase(invoiceData);
+  
+  if (id) dbInvoice.id = id;
   
   const { data, error } = await supabase
     .from('invoices')
-    .insert(invoice)
+    .insert(dbInvoice)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Invoice;
+  return fromDatabase<Invoice>(data);
 }
 
 // ============================================================================
@@ -427,19 +448,22 @@ export async function getEventPlanningRequests(): Promise<EventPlanningRequest[]
 /**
  * Create an event planning request
  */
-export async function createEventPlanningRequest(
-  request: Omit<EventPlanningRequest, 'id' | 'created_at' | 'updated_at'>
-) {
+export async function createEventPlanningRequest(request: Partial<EventPlanningRequest>) {
   const supabase = createClient();
+  
+  const { id, createdAtUtc, updatedAtUtc, ...requestData } = request;
+  const dbRequest = toDatabase(requestData);
+  
+  if (id) dbRequest.id = id;
   
   const { data, error } = await supabase
     .from('event_planning_requests')
-    .insert(request)
+    .insert(dbRequest)
     .select()
     .single();
 
   if (error) throw error;
-  return data as EventPlanningRequest;
+  return fromDatabase<EventPlanningRequest>(data);
 }
 
 /**
@@ -485,17 +509,22 @@ export async function getReviews(): Promise<Review[]> {
 /**
  * Create a review
  */
-export async function createReview(review: Omit<Review, 'id' | 'created_at' | 'updated_at'>) {
+export async function createReview(review: Partial<Review>) {
   const supabase = createClient();
+  
+  const { id, createdAtUtc, updatedAtUtc, ...reviewData } = review;
+  const dbReview = toDatabase(reviewData);
+  
+  if (id) dbReview.id = id;
   
   const { data, error } = await supabase
     .from('reviews')
-    .insert(review)
+    .insert(dbReview)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Review;
+  return fromDatabase<Review>(data);
 }
 
 // ============================================================================
@@ -525,18 +554,23 @@ export async function getSupportEnquiries(): Promise<SupportEnquiry[]> {
  * Create a support enquiry
  */
 export async function createSupportEnquiry(
-  enquiry: Omit<SupportEnquiry, 'id' | 'created_at' | 'updated_at'>
+  enquiry: Partial<SupportEnquiry>
 ) {
   const supabase = createClient();
   
+  const { id, createdAtUtc, updatedAtUtc, ...enquiryData } = enquiry;
+  const dbEnquiry = toDatabase(enquiryData);
+  
+  if (id) dbEnquiry.id = id;
+  
   const { data, error } = await supabase
     .from('support_enquiries')
-    .insert(enquiry)
+    .insert(dbEnquiry)
     .select()
     .single();
 
   if (error) throw error;
-  return data as SupportEnquiry;
+  return fromDatabase<SupportEnquiry>(data);
 }
 
 // ============================================================================

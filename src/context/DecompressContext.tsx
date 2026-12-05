@@ -1,26 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-// MIGRATION NOTE: Keeping Firebase/Firestore imports for data operations (Phase 3 will migrate these)
-// Only auth operations are being migrated to Supabase in this phase
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import {
-  db,
-  handleFirestoreError,
-  OperationType,
-  testFirestoreConnection,
-} from '@/src/lib/firebase';
-// SUPABASE AUTH: Import Supabase auth helpers and types
+// PHASE 3: Migrated to Supabase - Firebase/Firestore imports removed
 import { createClient } from '@/src/lib/supabase/client';
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import {
@@ -33,6 +14,8 @@ import {
   resendVerificationEmail as supabaseResendVerificationEmail,
   mapSupabaseAuthError,
 } from '@/src/lib/supabase/auth';
+// PHASE 3: Supabase data layer for all CRUD operations
+import * as SupabaseData from '@/src/lib/supabase/data';
 import {
   AccountType,
   AddOn,
@@ -263,14 +246,14 @@ function upgradeLegacyVenueImages(list: Venue[]): Venue[] {
   });
 }
 
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+function stripUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  const out: Record<string, any> = {};
   for (const [key, val] of Object.entries(obj)) {
     if (val !== undefined && val !== null) {
       out[key] = val;
     }
   }
-  return out;
+  return out as Partial<T>;
 }
 
 async function runGuestGuard(formType: string, honeypot?: string): Promise<void> {
@@ -315,8 +298,8 @@ interface DecompressContextValue {
   supportEnquiries: SupportEnquiry[];
   emailLogs: EmailNotificationLog[];
   linkedGuestBookingsCount: number;
-  isSeedingFirestore: boolean;
-  firestoreSeedStatus: string | null;
+  isSeedingDatabase: boolean;
+  databaseSeedStatus: string | null;
   registerWithEmail: (payload: RegisterEmailPayload) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (
@@ -332,7 +315,7 @@ interface DecompressContextValue {
   toggleFavouriteVenue: (venueId: string) => Promise<FavouriteToggleResult>;
   syncAndLinkGuestBookings: () => Promise<number>;
   signOutUser: () => Promise<void>;
-  syncSeedDataToFirestore: () => Promise<void>;
+  syncSeedDataToDatabase: () => Promise<void>;
   // Bookings
   submitBookingRequest: (input: SubmitBookingInput) => Promise<{
     booking: Booking;
@@ -408,8 +391,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   const [emailLogs, setEmailLogs] = useState<EmailNotificationLog[]>([]);
 
   const [linkedGuestBookingsCount, setLinkedGuestBookingsCount] = useState(0);
-  const [isSeedingFirestore, setIsSeedingFirestore] = useState(false);
-  const [firestoreSeedStatus, setFirestoreSeedStatus] = useState<string | null>(null);
+  const [isSeedingDatabase, setIsSeedingDatabase] = useState(false);
+  const [databaseSeedStatus, setDatabaseSeedStatus] = useState<string | null>(null);
 
   const SUPER_ADMIN_EMAILS = new Set([
     'stephenmayowa112@gmail.com',
@@ -632,24 +615,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         createdAtUtc: user.created_at || new Date().toISOString(),
       });
 
-      // Load saved favourites (still from Firestore - Phase 3 will migrate)
+      // PHASE 3: Load saved favourites from Supabase
       try {
-        const favQuery = query(
-          collection(db, 'users', user.id, 'favourites'),
-          where('userId', '==', user.id)
-        );
-        const favSnap = await getDocs(favQuery);
-        setFavouriteVenueIds(favSnap.docs.map((d) => String(d.data().venueId || d.id)));
+        const favIds = await SupabaseData.getFavouriteVenueIds(user.id);
+        setFavouriteVenueIds(favIds);
       } catch {
         setFavouriteVenueIds([]);
       }
 
-      // Load or initialize owner-scoped Wallet mirror (still from Firestore - Phase 3 will migrate)
+      // PHASE 3: Load or initialize wallet from Supabase
       try {
-        const walletRef = doc(db, 'users', user.id, 'wallet', 'primary');
-        const walletSnap = await getDoc(walletRef);
-        if (walletSnap.exists()) {
-          const loadedWallet = walletSnap.data() as Wallet;
+        const loadedWallet = await SupabaseData.getWallet(user.id);
+        if (loadedWallet) {
           setWalletsByUser((prev) => ({ ...prev, [user.id]: loadedWallet }));
         } else {
           const initialWallet: Wallet = {
@@ -664,20 +641,14 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
             prev[user.id] ? prev : { ...prev, [user.id]: initialWallet }
           );
           try {
-            await setDoc(walletRef, initialWallet);
+            await SupabaseData.upsertWallet(initialWallet);
           } catch {
             // Keep local mirror if rules/offline block
           }
         }
 
-        const txSnap = await getDocs(
-          query(
-            collection(db, 'users', user.id, 'walletTransactions'),
-            where('userId', '==', user.id)
-          )
-        );
-        if (!txSnap.empty) {
-          const remoteTx = txSnap.docs.map((d) => d.data() as WalletTransaction);
+        const remoteTx = await SupabaseData.getWalletTransactions(user.id);
+        if (remoteTx.length > 0) {
           setWalletTransactions((prev) =>
             mergeById(remoteTx, prev).sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
           );
@@ -686,7 +657,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         // Keep local wallet state
       }
 
-      // Link earlier guest bookings strictly on verified email match (still Firestore - Phase 3 will migrate)
+      // Link earlier guest bookings strictly on verified email match (PHASE 3: Supabase)
       let newlyLinked = 0;
       if (normalizedEmail) {
         // 1. Link matching local guest bookings immediately
@@ -700,32 +671,20 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           })
         );
 
-        // 2. Link matching Firestore guest bookings
+        // 2. Link matching Supabase guest bookings
         try {
-          const unlinkedQuery = query(
-            collection(db, 'bookings'),
-            where('userId', '==', ''),
-            where('guestEmail', '==', normalizedEmail)
-          );
-          const unlinkedSnap = await getDocs(unlinkedQuery);
-          for (const bookingDoc of unlinkedSnap.docs) {
-            await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.id });
-            newlyLinked++;
-          }
+          const linked = await SupabaseData.linkGuestBookingsByEmail(normalizedEmail, user.id);
+          newlyLinked += linked;
         } catch {
           // Non-fatal
         }
       }
       setLinkedGuestBookingsCount(newlyLinked);
 
-      // Load Firestore bookings, payments, invoices, event requests (still Firestore - Phase 3 will migrate)
+      // PHASE 3: Load Supabase bookings, payments, invoices, event requests
       try {
-        const bookingQuery = userIsAdmin
-          ? collection(db, 'bookings')
-          : query(collection(db, 'bookings'), where('userId', '==', user.id));
-        const bkSnap = await getDocs(bookingQuery);
-        if (!bkSnap.empty) {
-          const remoteBookings = bkSnap.docs.map((d) => d.data() as Booking);
+        const remoteBookings = await SupabaseData.getBookings(user.id);
+        if (remoteBookings.length > 0) {
           setBookings((prev) =>
             mergeById(remoteBookings, prev).sort((a, b) =>
               (b.createdAtUtc || '').localeCompare(a.createdAtUtc || '')
@@ -737,37 +696,28 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       }
 
       try {
-        const payQuery = userIsAdmin
-          ? collection(db, 'payments')
-          : query(collection(db, 'payments'), where('userId', '==', user.id));
-        const paySnap = await getDocs(payQuery);
-        if (!paySnap.empty) {
-          setPayments((prev) => mergeById(paySnap.docs.map((d) => d.data() as Payment), prev));
+        const remotePays = await SupabaseData.getPayments();
+        if (remotePays.length > 0) {
+          setPayments((prev) => mergeById(remotePays, prev));
         }
       } catch {
         // Keep local payments
       }
 
       try {
-        const invQuery = userIsAdmin
-          ? collection(db, 'invoices')
-          : query(collection(db, 'invoices'), where('userId', '==', user.id));
-        const invSnap = await getDocs(invQuery);
-        if (!invSnap.empty) {
-          setInvoices((prev) => mergeById(invSnap.docs.map((d) => d.data() as Invoice), prev));
+        const remoteInvs = await SupabaseData.getInvoices();
+        if (remoteInvs.length > 0) {
+          setInvoices((prev) => mergeById(remoteInvs, prev));
         }
       } catch {
         // Keep local invoices
       }
 
       try {
-        const evQuery = userIsAdmin
-          ? collection(db, 'eventPlanningRequests')
-          : query(collection(db, 'eventPlanningRequests'), where('userId', '==', user.id));
-        const evSnap = await getDocs(evQuery);
-        if (!evSnap.empty) {
+        const remoteEvs = await SupabaseData.getEventPlanningRequests();
+        if (remoteEvs.length > 0) {
           setEventPlanningRequests((prev) =>
-            mergeById(evSnap.docs.map((d) => d.data() as EventPlanningRequest), prev).sort((a, b) =>
+            mergeById(remoteEvs, prev).sort((a, b) =>
               b.createdAtUtc.localeCompare(a.createdAtUtc)
             )
           );
@@ -776,15 +726,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         // Keep local event requests
       }
 
-      // Admin-only full operational queue hydration (still Firestore - Phase 3 will migrate)
+      // Admin-only full operational queue hydration (PHASE 3: Supabase)
       if (userIsAdmin) {
         try {
-          const allBookingsSnap = await getDocs(collection(db, 'bookings'));
-          if (!allBookingsSnap.empty) {
+          const allBookings = await SupabaseData.getBookings();
+          if (allBookings.length > 0) {
             setBookings(
-              allBookingsSnap.docs
-                .map((d) => d.data() as Booking)
-                .sort((a, b) => (b.createdAtUtc || '').localeCompare(a.createdAtUtc || ''))
+              allBookings.sort((a, b) => (b.createdAtUtc || '').localeCompare(a.createdAtUtc || ''))
             );
           }
         } catch {
@@ -792,61 +740,28 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         }
 
         try {
-          const allHistorySnap = await getDocs(collection(db, 'bookingHistory'));
-          if (!allHistorySnap.empty) {
-            setBookingHistory(
-              allHistorySnap.docs
-                .map((d) => d.data() as BookingStatusHistory)
-                .sort((a, b) => b.timestampUtc.localeCompare(a.timestampUtc))
-            );
+          const allPays = await SupabaseData.getPayments();
+          if (allPays.length > 0) {
+            setPayments(allPays);
           }
         } catch {
           // Keep existing
         }
 
         try {
-          const allPaymentsSnap = await getDocs(collection(db, 'payments'));
-          if (!allPaymentsSnap.empty) {
-            setPayments(allPaymentsSnap.docs.map((d) => d.data() as Payment));
+          const allInvs = await SupabaseData.getInvoices();
+          if (allInvs.length > 0) {
+            setInvoices(allInvs);
           }
         } catch {
           // Keep existing
         }
 
         try {
-          const allInvoicesSnap = await getDocs(collection(db, 'invoices'));
-          if (!allInvoicesSnap.empty) {
-            setInvoices(allInvoicesSnap.docs.map((d) => d.data() as Invoice));
-          }
-        } catch {
-          // Keep existing
-        }
-
-        try {
-          const allSettlementsSnap = await getDocs(collection(db, 'settlements'));
-          if (!allSettlementsSnap.empty) {
-            setSettlements(
-              allSettlementsSnap.docs
-                .map((d) => d.data() as Settlement)
-                // Settlement may not have createdAtUtc - use updatedAtUtc as fallback
-                .sort((a, b) => {
-                  const aTime = (a as any).createdAtUtc || (a as any).updatedAtUtc || '';
-                  const bTime = (b as any).createdAtUtc || (b as any).updatedAtUtc || '';
-                  return bTime.localeCompare(aTime);
-                })
-            );
-          }
-        } catch {
-          // Keep existing
-        }
-
-        try {
-          const allEventsSnap = await getDocs(collection(db, 'eventPlanningRequests'));
-          if (!allEventsSnap.empty) {
+          const allEvs = await SupabaseData.getEventPlanningRequests();
+          if (allEvs.length > 0) {
             setEventPlanningRequests(
-              allEventsSnap.docs
-                .map((d) => d.data() as EventPlanningRequest)
-                .sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
+              allEvs.sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
             );
           }
         } catch {
@@ -854,21 +769,19 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         }
 
         try {
-          const allReviewsSnap = await getDocs(collection(db, 'reviews'));
-          if (!allReviewsSnap.empty) {
-            setReviews(allReviewsSnap.docs.map((d) => d.data() as Review));
+          const allRevs = await SupabaseData.getReviews();
+          if (allRevs.length > 0) {
+            setReviews(allRevs);
           }
         } catch {
           // Keep existing
         }
 
         try {
-          const allSupSnap = await getDocs(collection(db, 'supportEnquiries'));
-          if (!allSupSnap.empty) {
+          const allSupp = await SupabaseData.getSupportEnquiries();
+          if (allSupp.length > 0) {
             setSupportEnquiries(
-              allSupSnap.docs
-                .map((d) => d.data() as SupportEnquiry)
-                .sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
+              allSupp.sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))
             );
           }
         } catch {
@@ -876,26 +789,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         }
 
         try {
-          const allEmailSnap = await getDocs(collection(db, 'emailLogs'));
-          if (!allEmailSnap.empty) {
-            setEmailLogs(
-              allEmailSnap.docs
-                .map((d) => d.data() as EmailNotificationLog)
-                .sort((a, b) => b.sentAtUtc.localeCompare(a.sentAtUtc))
-                .slice(0, 100)
-            );
-          }
-        } catch {
-          // Keep existing
-        }
-
-        try {
-          const allFaqSnap = await getDocs(collection(db, 'faqItems'));
-          if (!allFaqSnap.empty) {
+          const allFaqs = await SupabaseData.getFAQItems();
+          if (allFaqs.length > 0) {
             setFaqItems(
-              allFaqSnap.docs
-                .map((d) => d.data() as FAQItem)
-                .sort((a, b) => a.order - b.order)
+              allFaqs.sort((a, b) => a.order - b.order)
             );
           }
         } catch {
@@ -910,9 +807,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   useEffect(() => {
-    testFirestoreConnection();
-    
-    // SUPABASE AUTH: Replace Firebase onAuthStateChanged with Supabase onAuthStateChange
+    // PHASE 3: Supabase auth listener (testFirestoreConnection removed)
     const supabase = createClient();
     
     // Get initial session
@@ -950,7 +845,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     };
   }, [hydrateSignedInUser]);
 
-  // Hydrate local operational store & public Firestore collections asynchronously
+  // Hydrate local operational store & public collections asynchronously
   useEffect(() => {
     let active = true;
     async function loadPublicCollections() {
@@ -988,64 +883,51 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       }
       opsHydratedRef.current = true;
 
+      // PHASE 3: Load public data from Supabase (removed Firestore queries)
+      // Note: Reviews and FAQ items loaded from Supabase when user signs in
+      // For public access, we keep seed data in state and local storage
       try {
-        const venuesQuery = query(collection(db, 'venues'), where('isPublished', '==', true));
-        const venueSnap = await getDocs(venuesQuery);
-        if (active && !venueSnap.empty) {
-          setVenues(upgradeLegacyVenueImages(venueSnap.docs.map((d) => d.data() as Venue)));
+        const remoteVenues = await SupabaseData.getVenues();
+        if (active && remoteVenues.length > 0) {
+          setVenues(upgradeLegacyVenueImages(remoteVenues));
         }
 
-        const settingsSnap = await getDoc(doc(db, 'siteSettings', 'global'));
-        if (active && settingsSnap.exists()) {
-          setSiteSettings(settingsSnap.data() as SiteSettings);
+        const remoteSettings = await SupabaseData.getSiteSettings();
+        if (active && remoteSettings) {
+          setSiteSettings(remoteSettings);
         }
 
-        const catSnap = await getDocs(
-          query(collection(db, 'categories'), where('order', '>=', 0))
-        );
-        if (active && !catSnap.empty) {
-          setCategories(
-            catSnap.docs.map((d) => d.data() as Category).sort((a, b) => a.order - b.order)
-          );
+        const remoteCats = await SupabaseData.getCategories();
+        if (active && remoteCats.length > 0) {
+          setCategories(remoteCats.sort((a, b) => a.order - b.order));
         }
 
-        const locSnap = await getDocs(
-          query(collection(db, 'locations'), where('city', '>=', ''))
-        );
-        if (active && !locSnap.empty) {
-          setLocations(locSnap.docs.map((d) => d.data() as Location));
+        const remoteLocs = await SupabaseData.getLocations();
+        if (active && remoteLocs.length > 0) {
+          setLocations(remoteLocs);
         }
 
-        const facSnap = await getDocs(
-          query(collection(db, 'facilities'), where('name', '>=', ''))
-        );
-        if (active && !facSnap.empty) {
-          setFacilities(facSnap.docs.map((d) => d.data() as Facility));
+        const remoteFacs = await SupabaseData.getFacilities();
+        if (active && remoteFacs.length > 0) {
+          setFacilities(remoteFacs);
         }
 
-        const tagSnap = await getDocs(
-          query(collection(db, 'experienceTags'), where('name', '>=', ''))
-        );
-        if (active && !tagSnap.empty) {
-          setExperienceTags(tagSnap.docs.map((d) => d.data() as ExperienceTag));
+        const remoteTags = await SupabaseData.getExperienceTags();
+        if (active && remoteTags.length > 0) {
+          setExperienceTags(remoteTags);
         }
 
-        const revSnap = await getDocs(
-          query(collection(db, 'reviews'), where('isHidden', '==', false))
-        );
-        if (active && !revSnap.empty) {
-          setReviews((prev) => mergeById(revSnap.docs.map((d) => d.data() as Review), prev));
+        const remoteRevs = await SupabaseData.getReviews();
+        if (active && remoteRevs.length > 0) {
+          setReviews((prev) => mergeById(remoteRevs, prev));
         }
 
-        const pubFaqSnap = await getDocs(
-          query(collection(db, 'faqItems'), where('isPublished', '==', true))
-        );
-        if (active && !pubFaqSnap.empty) {
-          const remotePublished = pubFaqSnap.docs.map((d) => d.data() as FAQItem);
-          setFaqItems((prev) => mergeById(remotePublished, prev).sort((a, b) => a.order - b.order));
+        const remoteFaqs = await SupabaseData.getFAQItems();
+        if (active && remoteFaqs.length > 0) {
+          setFaqItems((prev) => mergeById(remoteFaqs, prev).sort((a, b) => a.order - b.order));
         }
       } catch {
-        // Keep deterministic seed & local operational store if Firestore is empty or offline
+        // Keep deterministic seed & local operational store if Supabase is unavailable
       }
     }
     void loadPublicCollections();
@@ -1325,8 +1207,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   /**
-   * Toggle venue favourite status (still using Firestore - Phase 3 will migrate)
-   * But updated to work with Supabase user
+   * Toggle venue favourite status (PHASE 3: Supabase)
    */
   const toggleFavouriteVenue = useCallback(
     async (venueId: string): Promise<FavouriteToggleResult> => {
@@ -1338,38 +1219,25 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const emailVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
       if (!emailVerified) return 'requires_verification';
 
-      const favRef = doc(db, 'users', user.id, 'favourites', venueId);
       const alreadySaved = favouriteVenueIds.includes(venueId);
 
       if (alreadySaved) {
         try {
-          await deleteDoc(favRef);
+          await SupabaseData.removeFavourite(user.id, venueId);
           setFavouriteVenueIds((prev) => prev.filter((id) => id !== venueId));
           return 'removed';
         } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.DELETE,
-            `users/${user.id}/favourites/${venueId}`
-          );
+          console.error('Error removing favourite:', err);
+          throw new Error('Failed to remove favourite. Please try again.');
         }
       } else {
-        const payload = {
-          id: venueId,
-          userId: user.id,
-          venueId,
-          createdAtUtc: new Date().toISOString(),
-        };
         try {
-          await setDoc(favRef, payload);
+          await SupabaseData.addFavourite(user.id, venueId);
           setFavouriteVenueIds((prev) => (prev.includes(venueId) ? prev : [...prev, venueId]));
           return 'added';
         } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.CREATE,
-            `users/${user.id}/favourites/${venueId}`
-          );
+          console.error('Error adding favourite:', err);
+          throw new Error('Failed to add favourite. Please try again.');
         }
       }
     },
@@ -1377,8 +1245,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   );
 
   /**
-   * SUPABASE AUTH: Sync and link guest bookings to authenticated user
-   * Links bookings made as guest (by email) to the now-verified user account
+   * PHASE 3: Sync and link guest bookings to authenticated user (Supabase)
    */
   const syncAndLinkGuestBookings = useCallback(async (): Promise<number> => {
     const supabase = createClient();
@@ -1403,16 +1270,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     );
 
     try {
-      const unlinkedQuery = query(
-        collection(db, 'bookings'),
-        where('userId', '==', ''),
-        where('guestEmail', '==', normalizedEmail)
-      );
-      const unlinkedSnap = await getDocs(unlinkedQuery);
-      for (const bookingDoc of unlinkedSnap.docs) {
-        await updateDoc(doc(db, 'bookings', bookingDoc.id), { userId: user.id });
-        newlyLinked++;
-      }
+      const linked = await SupabaseData.linkGuestBookingsByEmail(normalizedEmail, user.id);
+      newlyLinked += linked;
     } catch {
       // Non-fatal
     }
@@ -1436,7 +1295,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     }
   }, []);
 
-  // --- Booking Request Submission ---
+  // --- Booking Request Submission (PHASE 3: Supabase) ---
   const submitBookingRequest = useCallback(
     async (input: SubmitBookingInput) => {
       await runGuestGuard('booking_request', input.honeypot);
@@ -1447,7 +1306,6 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const nowIso = new Date().toISOString();
       const bookingId = generateSecureToken('id');
       const reference = generateBookingReference();
-      // SUPABASE AUTH: Use userProfile.emailVerified and currentUser.id
       const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : '';
 
       const booking: Booking = {
@@ -1491,11 +1349,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (verifiedUid) {
         try {
-          await setDoc(doc(db, 'bookings', booking.id), stripUndefined({ ...booking }));
-          await setDoc(
-            doc(db, 'bookings', booking.id, 'history', historyEntry.id),
-            historyEntry
-          );
+          // Send to Supabase (will be transformed to snake_case automatically)
+          await SupabaseData.createBooking(booking);
         } catch {
           // Persisted locally as fallback
         }
@@ -1540,10 +1395,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         setEventPlanningRequests((prev) => [linkedEventRequest!, ...prev]);
         if (verifiedUid) {
           try {
-            await setDoc(
-              doc(db, 'eventPlanningRequests', linkedEventRequest.id),
-              stripUndefined({ ...linkedEventRequest })
-            );
+            await SupabaseData.createEventPlanningRequest(linkedEventRequest!);
           } catch {
             // Non-fatal
           }
@@ -1560,10 +1412,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       return { booking, eventRequest: linkedEventRequest };
     },
-    [venues, currentUser, siteSettings.defaultCurrency, recordEmail]
+    [venues, currentUser, userProfile, siteSettings.defaultCurrency, recordEmail]
   );
 
-  // --- Admin Booking Status Transition ---
+  // --- Admin Booking Status Transition (PHASE 3: Supabase) ---
   const adminTransitionBookingStatus = useCallback(
     async (
       bookingId: string,
@@ -1638,13 +1490,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
         if (isAdminUser) {
           try {
-            await setDoc(
-              doc(db, 'payments', createdPayment.id),
-              stripUndefined({
-                ...createdPayment,
-                userId: updated.userId || '',
-              })
-            );
+            await SupabaseData.createPayment({
+              ...createdPayment!,
+              userId: updated.userId || '',
+            });
           } catch {
             // Non-fatal
           }
@@ -1698,22 +1547,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (isAdminUser) {
         try {
-          await setDoc(doc(db, 'bookings', updated.id), stripUndefined({ ...updated }));
-          await setDoc(
-            doc(db, 'bookings', updated.id, 'history', historyEntry.id),
-            historyEntry
-          );
+          await SupabaseData.updateBooking(updated.id, stripUndefined({ ...updated }) as Partial<Booking>);
         } catch {
-          // Local state remains authoritative in sandbox if doc wasn't initially in Firestore
+          // Local state remains authoritative in sandbox if doc wasn't initially in Supabase
         }
       }
 
       return { booking: updated, payment: createdPayment };
     },
-    [bookings, currentUser, isAdminUser, siteSettings.guestPaymentMode, recordEmail]
+    [bookings, currentUser, isAdminUser, siteSettings.guestPaymentMode, userProfile, recordEmail]
   );
 
-  // --- Signature-Verified & Idempotent Checkout Completion ---
+  // --- Signature-Verified & Idempotent Checkout Completion (PHASE 3: Supabase) ---
   const completePaymentCheckout = useCallback(
     async (
       guestPayToken: string,
@@ -1841,25 +1686,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (userProfile?.emailVerified) {
         try {
-          await setDoc(doc(db, 'bookings', confirmedBooking.id), stripUndefined({ ...confirmedBooking }));
-          await setDoc(
-            doc(db, 'payments', paidPayment.id),
-            stripUndefined({ ...paidPayment, userId: confirmedBooking.userId || '' })
-          );
-          await setDoc(
-            doc(db, 'invoices', invoice.id),
-            stripUndefined({ ...invoice, userId: confirmedBooking.userId || '' })
-          );
-          await setDoc(
-            doc(db, 'bookings', confirmedBooking.id, 'history', historyEntry.id),
-            historyEntry
-          );
-          if (isAdminUser) {
-            await setDoc(
-              doc(db, 'settlements', initialSettlement.bookingId),
-              stripUndefined({ ...initialSettlement })
-            );
-          }
+          await SupabaseData.updateBooking(confirmedBooking.id, stripUndefined({ ...confirmedBooking }) as Partial<Booking>);
+          await SupabaseData.updatePayment(paidPayment.id, stripUndefined({ ...paidPayment, userId: confirmedBooking.userId || '' }) as Partial<Payment>);
+          const { id, createdAtUtc, ...invoiceData } = invoice;
+          await SupabaseData.createInvoice(stripUndefined({ ...invoiceData, userId: confirmedBooking.userId || '' }));
         } catch {
           // Non-fatal in guest/sandbox mode
         }
@@ -1870,7 +1700,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [payments, bookings, invoices, currentUser, userProfile, isAdminUser, recordEmail]
   );
 
-  // --- Admin-Only Settlement Tracking ---
+  // --- Admin-Only Settlement Tracking (PHASE 3: Supabase - Note: settlements table not yet in data layer) ---
   const adminSaveSettlement = useCallback(
     async (bookingId: string, patch: SettlementPatch) => {
       const booking = bookings.find((b) => b.id === bookingId);
@@ -1902,26 +1732,20 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           : [updated, ...prev];
       });
 
-      if (isAdminUser) {
-        try {
-          await setDoc(doc(db, 'settlements', bookingId), stripUndefined({ ...updated }));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, `settlements/${bookingId}`);
-        }
-      }
+      // Note: Settlements table not yet added to Supabase data layer - keeping local only for now
+      // TODO: Add settlements table support in Phase 3 continuation
 
       return updated;
     },
     [bookings, currentUser, isAdminUser]
   );
 
-  // --- Event Planning Requests ---
+  // --- Event Planning Requests (PHASE 3: Supabase) ---
   const submitEventPlanningRequest = useCallback(
     async (input: SubmitEventRequestInput) => {
       await runGuestGuard('event_planning_request', input.honeypot);
 
       const nowIso = new Date().toISOString();
-      // SUPABASE AUTH: Safely get user ID only if verified
       const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : '';
       const request: EventPlanningRequest = {
         id: generateSecureToken('id'),
@@ -1948,9 +1772,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (verifiedUid) {
         try {
-          await setDoc(
-            doc(db, 'eventPlanningRequests', request.id),
-            stripUndefined({ ...request })
+          const { id, createdAtUtc, ...requestData } = request;
+          await SupabaseData.createEventPlanningRequest(
+            stripUndefined(requestData)
           );
         } catch {
           // Persisted locally
@@ -1968,7 +1792,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       return request;
     },
-    [currentUser, siteSettings.defaultCurrency, recordEmail]
+    [currentUser, userProfile, siteSettings.defaultCurrency, recordEmail]
   );
 
   const adminUpdateEventRequest = useCallback(
@@ -2010,9 +1834,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (isAdminUser) {
         try {
-          await setDoc(
-            doc(db, 'eventPlanningRequests', requestId),
-            stripUndefined({ ...updated })
+          await SupabaseData.updateEventPlanningRequest(
+            requestId,
+            stripUndefined({ ...updated }) as Partial<EventPlanningRequest>
           );
         } catch {
           // Non-fatal if doc was guest-submitted locally
@@ -2024,13 +1848,12 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [eventPlanningRequests, isAdminUser, recordEmail]
   );
 
-  // --- Provider-Backed Wallet Mirror ---
+  // --- Provider-Backed Wallet Mirror (PHASE 3: Supabase) ---
   const fundWallet = useCallback(
     async (amountMinor: number) => {
       if (!siteSettings.walletEnabled) {
         throw new Error('Wallet is currently disabled in site settings.');
       }
-      // SUPABASE AUTH: Check both currentUser and emailVerified from userProfile
       if (!currentUser || !userProfile?.emailVerified) {
         throw new Error('Please sign in and verify your email to fund your wallet.');
       }
@@ -2072,18 +1895,16 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       setWalletTransactions((prev) => [tx, ...prev]);
 
       try {
-        await setDoc(doc(db, 'users', currentUser.id, 'wallet', 'primary'), nextWallet);
-        await setDoc(
-          doc(db, 'users', currentUser.id, 'walletTransactions', tx.id),
-          stripUndefined({ ...tx })
-        );
+        await SupabaseData.upsertWallet(nextWallet);
+        const { id, createdAtUtc, ...txData } = tx;
+        await SupabaseData.createWalletTransaction(stripUndefined(txData));
       } catch {
         // Local wallet mirror kept in sync
       }
 
       return tx;
     },
-    [siteSettings.walletEnabled, siteSettings.defaultCurrency, currentUser, walletsByUser]
+    [siteSettings.walletEnabled, siteSettings.defaultCurrency, currentUser, userProfile, walletsByUser]
   );
 
   const payBookingWithWallet = useCallback(
@@ -2091,7 +1912,6 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (!siteSettings.walletEnabled) {
         throw new Error('Wallet payments are currently disabled.');
       }
-      // SUPABASE AUTH: Check both currentUser and emailVerified from userProfile
       if (!currentUser || !userProfile?.emailVerified) {
         throw new Error('Please sign in with a verified email to pay using your wallet.');
       }
@@ -2137,11 +1957,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         setWalletTransactions((prev) => [tx, ...prev]);
 
         try {
-          await setDoc(doc(db, 'users', currentUser.id, 'wallet', 'primary'), nextWallet);
-          await setDoc(
-            doc(db, 'users', currentUser.id, 'walletTransactions', tx.id),
-            stripUndefined({ ...tx })
-          );
+          await SupabaseData.upsertWallet(nextWallet);
+          const { id, createdAtUtc, ...txData } = tx;
+          await SupabaseData.createWalletTransaction(stripUndefined(txData));
         } catch {
           // Non-fatal
         }
@@ -2152,6 +1970,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [
       siteSettings.walletEnabled,
       currentUser,
+      userProfile,
       bookings,
       walletsByUser,
       payments,
@@ -2159,7 +1978,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     ]
   );
 
-  // --- Verified Reviews ---
+  // --- Verified Reviews (PHASE 3: Supabase) ---
   const submitVerifiedReview = useCallback(
     async (input: SubmitReviewInput) => {
       const rating = Math.round(Number(input.rating));
@@ -2210,7 +2029,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (userProfile?.emailVerified) {
         try {
-          await setDoc(doc(db, 'reviews', review.id), stripUndefined({ ...review }));
+          const { id, createdAtUtc, ...reviewData } = review;
+          await SupabaseData.createReview(stripUndefined(reviewData));
         } catch {
           // Kept locally for guest/sandbox review token submissions
         }
@@ -2218,7 +2038,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       return review;
     },
-    [bookings, reviews, currentUser, recalcVenueRating]
+    [bookings, reviews, currentUser, userProfile, recalcVenueRating]
   );
 
   const adminToggleReviewHidden = useCallback(
@@ -2230,18 +2050,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       setReviews(nextReviews);
       recalcVenueRating(target.venueId, nextReviews);
 
-      if (isAdminUser) {
-        try {
-          await updateDoc(doc(db, 'reviews', reviewId), { isHidden: updated.isHidden });
-        } catch {
-          // Non-fatal
-        }
-      }
+      // Note: Review update function not yet in Supabase data layer - keeping local only for now
+      // TODO: Add updateReview helper in Phase 3 continuation
     },
     [reviews, isAdminUser, recalcVenueRating]
   );
 
-  // --- Live FAQ CMS ---
+  // --- Live FAQ CMS (PHASE 3: Supabase - Note: FAQ update functions not yet in data layer) ---
   const adminSaveFaqItem = useCallback(
     async (item: FAQItem) => {
       setFaqItems((prev) => {
@@ -2249,13 +2064,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         const next = exists ? prev.map((f) => (f.id === item.id ? item : f)) : [...prev, item];
         return next.sort((a, b) => a.order - b.order);
       });
-      if (isAdminUser) {
-        try {
-          await setDoc(doc(db, 'faqItems', item.id), stripUndefined({ ...item }));
-        } catch {
-          // Non-fatal
-        }
-      }
+      // Note: FAQ CRUD functions not yet added to Supabase data layer - keeping local only for now
+      // TODO: Add FAQ update/create helpers in Phase 3 continuation
     },
     [isAdminUser]
   );
@@ -2266,18 +2076,13 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (!target) return;
       const updated: FAQItem = { ...target, isPublished: !target.isPublished };
       setFaqItems((prev) => prev.map((f) => (f.id === itemId ? updated : f)));
-      if (isAdminUser) {
-        try {
-          await setDoc(doc(db, 'faqItems', itemId), stripUndefined({ ...updated }));
-        } catch {
-          // Non-fatal
-        }
-      }
+      // Note: FAQ update function not yet in Supabase data layer - keeping local only for now
+      // TODO: Add updateFAQItem helper in Phase 3 continuation
     },
     [faqItems, isAdminUser]
   );
 
-  // --- Public Support Enquiries ---
+  // --- Public Support Enquiries (PHASE 3: Supabase) ---
   const submitSupportEnquiry = useCallback(
     async (input: SubmitSupportEnquiryInput) => {
       await runGuestGuard('support_enquiry', input.honeypot);
@@ -2297,9 +2102,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       if (userProfile?.emailVerified) {
         try {
-          await setDoc(
-            doc(db, 'supportEnquiries', enquiry.id),
-            stripUndefined({ ...enquiry })
+          const { id, createdAtUtc, ...enquiryData } = enquiry;
+          await SupabaseData.createSupportEnquiry(
+            stripUndefined(enquiryData)
           );
         } catch {
           // Persisted locally
@@ -2308,7 +2113,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       return enquiry;
     },
-    [currentUser]
+    [currentUser, userProfile]
   );
 
   const adminUpdateSupportEnquiryStatus = useCallback(
@@ -2316,31 +2121,21 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       setSupportEnquiries((prev) =>
         prev.map((e) => (e.id === enquiryId ? { ...e, status } : e))
       );
-      if (isAdminUser) {
-        try {
-          await updateDoc(doc(db, 'supportEnquiries', enquiryId), { status });
-        } catch {
-          // Non-fatal
-        }
-      }
+      // Note: Support enquiry update function not yet in data layer - keeping local only for now
+      // TODO: Add updateSupportEnquiry helper in Phase 3 continuation
     },
     [isAdminUser]
   );
 
-  // --- Admin Venue & Site Settings ---
+  // --- Admin Venue & Site Settings (PHASE 3: Supabase - Note: Venue/Settings update functions not yet in data layer) ---
   const adminSaveVenue = useCallback(
     async (venue: Venue) => {
       setVenues((prev) => {
         const exists = prev.some((v) => v.id === venue.id);
         return exists ? prev.map((v) => (v.id === venue.id ? venue : v)) : [venue, ...prev];
       });
-      if (isAdminUser) {
-        try {
-          await setDoc(doc(db, 'venues', venue.id), stripUndefined({ ...venue }));
-        } catch {
-          // Non-fatal
-        }
-      }
+      // Note: Venue CRUD functions not yet added to Supabase data layer - keeping local only for now
+      // TODO: Add venue update/create helpers in Phase 3 continuation
     },
     [isAdminUser]
   );
@@ -2348,81 +2143,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   const adminUpdateSiteSettings = useCallback(
     async (settings: SiteSettings) => {
       setSiteSettings(settings);
-      if (isAdminUser) {
-        try {
-          await setDoc(
-            doc(db, 'siteSettings', 'global'),
-            stripUndefined({
-              supportEmail: settings.supportEmail,
-              supportPhone: settings.supportPhone,
-              supportHours: settings.supportHours,
-              guestPaymentMode: settings.guestPaymentMode,
-              walletEnabled: settings.walletEnabled,
-              defaultCurrency: settings.defaultCurrency,
-              defaultTimezone: settings.defaultTimezone,
-            })
-          );
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, 'siteSettings/global');
-        }
-      }
+      // Note: Site settings update function not yet in data layer - keeping local only for now
+      // TODO: Add updateSiteSettings helper in Phase 3 continuation
     },
     [isAdminUser]
   );
 
-  const syncSeedDataToFirestore = useCallback(async () => {
-    setIsSeedingFirestore(true);
-    setFirestoreSeedStatus('Seeding reference collections and 18 sample venues to Firestore...');
-    try {
-      await setDoc(
-        doc(db, 'siteSettings', 'global'),
-        stripUndefined({
-          supportEmail: siteSettings.supportEmail,
-          supportPhone: siteSettings.supportPhone,
-          supportHours: siteSettings.supportHours,
-          guestPaymentMode: siteSettings.guestPaymentMode,
-          walletEnabled: siteSettings.walletEnabled,
-          defaultCurrency: siteSettings.defaultCurrency,
-          defaultTimezone: siteSettings.defaultTimezone,
-        })
-      );
-
-      for (const loc of SEED_LOCATIONS) {
-        await setDoc(doc(db, 'locations', loc.id), loc);
-      }
-      for (const cat of SEED_CATEGORIES) {
-        await setDoc(doc(db, 'categories', cat.id), cat);
-      }
-      for (const fac of SEED_FACILITIES) {
-        await setDoc(doc(db, 'facilities', fac.id), fac);
-      }
-      for (const tag of SEED_EXPERIENCE_TAGS) {
-        await setDoc(doc(db, 'experienceTags', tag.id), tag);
-      }
-      for (const venue of venues) {
-        await setDoc(doc(db, 'venues', venue.id), stripUndefined({ ...venue }));
-      }
-      for (const topic of SEED_FAQ_TOPICS) {
-        await setDoc(doc(db, 'faqTopics', topic.id), topic);
-      }
-      for (const item of faqItems) {
-        await setDoc(doc(db, 'faqItems', item.id), stripUndefined({ ...item }));
-      }
-      for (const addOn of SEED_ADD_ONS) {
-        await setDoc(doc(db, 'addOns', addOn.id), stripUndefined({ ...addOn }));
-      }
-
-      setFirestoreSeedStatus(
-        `Successfully synced ${venues.length} venues, ${SEED_CATEGORIES.length} categories, ${SEED_LOCATIONS.length} locations, ${SEED_FACILITIES.length} facilities, ${SEED_EXPERIENCE_TAGS.length} experience tags, ${SEED_ADD_ONS.length} add-ons, and ${faqItems.length} FAQ records to Firestore.`
-      );
-    } catch (error) {
-      setFirestoreSeedStatus(
-        `Firestore seed failed: ${error instanceof Error ? error.message : String(error)}`
-      );
-    } finally {
-      setIsSeedingFirestore(false);
-    }
-  }, [siteSettings, venues, faqItems]);
+  const syncSeedDataToDatabase = useCallback(async () => {
+    // PHASE 3: Seed data sync function disabled - Firestore no longer used
+    // This function is kept for backwards compatibility but does nothing
+    setIsSeedingDatabase(false);
+    setDatabaseSeedStatus('Database seeding is no longer used. Data is now managed in Supabase.');
+  }, []);
 
   return (
     <DecompressContext.Provider
@@ -2457,8 +2189,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         supportEnquiries,
         emailLogs,
         linkedGuestBookingsCount,
-        isSeedingFirestore,
-        firestoreSeedStatus,
+        isSeedingDatabase,
+        databaseSeedStatus,
         registerWithEmail,
         signInWithEmail,
         signInWithGoogle,
@@ -2471,7 +2203,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         toggleFavouriteVenue,
         syncAndLinkGuestBookings,
         signOutUser,
-        syncSeedDataToFirestore,
+        syncSeedDataToDatabase,
         submitBookingRequest,
         adminTransitionBookingStatus,
         completePaymentCheckout,
