@@ -40,7 +40,7 @@ export function VenueCard({
     : `/book/${venue.slug}`;
 
   return (
-    <article className="group flex flex-col bg-white rounded-3xl border border-brand-navy/8 shadow-[0_6px_28px_rgba(18,59,96,0.05)] hover:shadow-[0_22px_46px_rgba(18,59,96,0.11)] hover:-translate-y-1.5 overflow-hidden transition-all duration-300 ease-out">
+    <article className="dc-clay-surface group flex flex-col rounded-3xl hover:-translate-y-1 overflow-hidden ease-out">
       {/* Clean Representative Venue Image + Save Favourite */}
       <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-brand-navy via-brand-navy-light to-brand-teal overflow-hidden">
         <Link

@@ -159,6 +159,35 @@
   animation: dc-travel 4.2s ease-in-out infinite alternate;
 }
 
+.dc-glass-surface {
+  background-color: rgba(245, 248, 250, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 6px 20px rgba(18, 59, 96, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+
+.dc-clay-surface {
+  background: linear-gradient(145deg, #ffffff 0%, #f0f5f7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    7px 7px 20px rgba(18, 59, 96, 0.07),
+    -5px -5px 16px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    box-shadow 300ms ease-out,
+    transform 300ms ease-out;
+}
+
+.dc-clay-surface:hover {
+  box-shadow:
+    10px 12px 26px rgba(18, 59, 96, 0.1),
+    -5px -5px 16px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
 .dc-no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -177,7 +206,9 @@
   .dc-hero-blob-delayed,
   .dc-hero-dots,
   .dc-route-line,
-  .dc-route-dot {
+  .dc-route-dot,
+  .dc-clay-surface {
     animation: none !important;
+    transition: none !important;
   }
 }

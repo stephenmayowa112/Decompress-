@@ -33,7 +33,7 @@ export function Header() {
   }, [mobileMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-brand-navy/8">
+    <header className="dc-glass-surface sticky top-0 z-40 w-full">
       <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 md:gap-8 px-4 sm:px-6 lg:px-8 h-16 sm:h-[78px] lg:h-[88px]">
         {/* Zone 1: Decompress logo */}
         <Link

@@ -398,7 +398,7 @@ export function HomeClient() {
       </section>
 
       {/* Mobile Overlapping Curved Search Sheet (matches mobile design) */}
-      <div className="sm:hidden relative z-20 -mt-5 rounded-t-[26px] bg-white px-4 pt-5 pb-4 shadow-[0_-10px_28px_rgba(8,22,38,0.16)] border-b border-brand-navy/8">
+      <div className="dc-glass-surface sm:hidden relative z-20 -mt-5 rounded-t-[26px] px-4 pt-5 pb-4">
         <form
           onSubmit={handleHeroSearchSubmit}
           className="flex items-center gap-2 rounded-full border border-brand-navy/10 bg-[#F7F9FB] pl-4 pr-1.5 py-1.5 shadow-[0_6px_18px_rgba(18,59,96,0.06)] focus-within:border-brand-teal focus-within:ring-2 focus-within:ring-brand-teal/20 transition-all"
