@@ -166,12 +166,14 @@ export function HomeClient() {
             {activeSlide && (
               <motion.div
                 key={activeSlide.id}
-                initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.07 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{
-                  opacity: { duration: 1.05, ease: 'easeInOut' },
-                  scale: { duration: 6, ease: 'easeOut' },
+                  opacity: {
+                    duration: prefersReducedMotion ? 0.15 : 1.5,
+                    ease: 'easeInOut',
+                  },
                 }}
                 className="absolute inset-0"
               >
@@ -219,19 +221,28 @@ export function HomeClient() {
             {/* Text Content with Localized Background Overlay */}
             <div className="relative">
               <div className="absolute inset-0 -mx-4 -my-6 rounded-2xl bg-brand-navy/25 sm:-mx-8 sm:-my-10 sm:rounded-3xl sm:bg-gradient-to-br sm:from-brand-navy/29 sm:via-brand-navy/25 sm:to-brand-navy/22" />
-              
+
               {/* Text content */}
               <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
             <h1 className="text-[2.1rem] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.06] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
-              <span className="inline sm:block sm:min-h-[1.12em] sm:overflow-hidden">
-                <AnimatePresence mode="wait">
+              <span className="inline-grid align-baseline sm:grid sm:min-h-[1.12em] sm:overflow-hidden">
+                <AnimatePresence initial={false} mode="sync">
                   <motion.span
                     key={HERO_PHRASES[phraseIndex]}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{
+                      opacity: 0,
+                      y: prefersReducedMotion ? 0 : 8,
+                    }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -14 }}
-                    transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
-                    className="inline text-white sm:inline-block sm:text-[#63E6DC]"
+                    exit={{
+                      opacity: 0,
+                      y: prefersReducedMotion ? 0 : -8,
+                    }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.15 : 0.55,
+                      ease: [0.22, 0.61, 0.36, 1],
+                    }}
+                    className="col-start-1 row-start-1 inline-block whitespace-nowrap text-white sm:text-[#63E6DC]"
                   >
                     {HERO_PHRASES[phraseIndex]}
                   </motion.span>
