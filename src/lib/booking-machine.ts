@@ -146,6 +146,6 @@ export function generateInvoiceNumber(): string {
   return `INV-${randomFromAlphabet(6)}`;
 }
 
-export function generateSecureToken(prefix: 'pay' | 'rev' | 'tx' | 'id'): string {
+export function generateSecureToken(prefix: 'pay' | 'rev' | 'tx' | 'id' | 'wal'): string {
   return `${prefix}_${randomFromAlphabet(12).toLowerCase()}${Date.now().toString(36).slice(-4)}`;
 }

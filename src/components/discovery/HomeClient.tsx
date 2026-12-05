@@ -224,8 +224,8 @@ export function HomeClient() {
 
               {/* Text content */}
               <div className="relative z-10 px-4 py-6 sm:px-8 sm:py-10">
-            <h1 className="text-[2.1rem] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.06] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
-              <span className="inline-grid align-baseline sm:grid sm:min-h-[1.12em] sm:overflow-hidden">
+            <h1 className="text-[clamp(1.55rem,6.8vw,1.9rem)] sm:text-[clamp(2.25rem,4.6vw,3.65rem)] font-bold leading-[1.1] sm:leading-[1.08] tracking-[-0.03em] text-white drop-shadow-[0_4px_24px_rgba(9,24,42,0.6)]">
+              <span className="grid min-h-[1.15em] sm:min-h-[1.12em] overflow-hidden">
                 <AnimatePresence initial={false} mode="sync">
                   <motion.span
                     key={HERO_PHRASES[phraseIndex]}
@@ -250,15 +250,16 @@ export function HomeClient() {
                         ease: [0.22, 0.61, 0.36, 1],
                       },
                     }}
-                    className="col-start-1 row-start-1 inline-block whitespace-nowrap text-white sm:text-[#63E6DC]"
+                    className="col-start-1 row-start-1 block whitespace-nowrap text-white sm:text-[#63E6DC]"
                   >
                     {HERO_PHRASES[phraseIndex]}
                   </motion.span>
                 </AnimatePresence>
-              </span>{' '}
-              <span className="inline sm:hidden text-white">made</span>
-              <span className="block sm:hidden text-[#2CE6DC]">effortless.</span>
-              <span className="hidden sm:block text-white">made effortless.</span>
+              </span>
+              <span className="block whitespace-nowrap">
+                <span className="text-white">made </span>
+                <span className="text-[#2CE6DC] sm:text-white">effortless.</span>
+              </span>
             </h1>
 
             <p className="mt-3.5 sm:mt-4 max-w-[330px] sm:max-w-[540px] sm:mx-auto text-[14px] leading-[1.5] sm:text-base lg:text-[17px] sm:leading-relaxed text-white/95 drop-shadow-[0_2px_14px_rgba(9,24,42,0.65)]">
