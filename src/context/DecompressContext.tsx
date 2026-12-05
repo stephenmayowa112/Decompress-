@@ -966,7 +966,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
   const wallet: Wallet | null = currentUser
     ? walletsByUser[currentUser.id] || {
-        id: 'primary',
+        id: '', // Empty string signals Supabase to auto-generate UUID
         userId: currentUser.id,
         balanceMinor: 0,
         currency: siteSettings.defaultCurrency,
