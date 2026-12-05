@@ -202,6 +202,7 @@ export interface Payment {
   id: string;
   bookingId: string;
   bookingReference: string;
+  userId?: string | null;
   provider: string;
   providerReference: string;
   amountMinor: number;
@@ -221,6 +222,7 @@ export interface Invoice {
   id: string;
   bookingId: string;
   bookingReference: string;
+  userId?: string | null;
   invoiceNumber: string;
   venueName: string;
   eventDate: string;

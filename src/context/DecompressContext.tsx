@@ -1688,7 +1688,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         try {
           await SupabaseData.updateBooking(confirmedBooking.id, stripUndefined({ ...confirmedBooking }) as Partial<Booking>);
           await SupabaseData.updatePayment(paidPayment.id, stripUndefined({ ...paidPayment, userId: confirmedBooking.userId || '' }) as Partial<Payment>);
-          const { id, createdAtUtc, ...invoiceData } = invoice;
+          const { id, ...invoiceData } = invoice;
           await SupabaseData.createInvoice(stripUndefined({ ...invoiceData, userId: confirmedBooking.userId || '' }));
         } catch {
           // Non-fatal in guest/sandbox mode

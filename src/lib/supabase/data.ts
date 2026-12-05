@@ -247,20 +247,20 @@ export async function getBooking(bookingId: string): Promise<Booking | null> {
   return data as Booking;
 }
 
+function buildInsertPayload<T extends { id?: string }>(record: T): Record<string, any> {
+  const dbRecord = toDatabase(prepareForInsert(record as Record<string, any>));
+  if (record.id) {
+    dbRecord.id = record.id;
+  }
+  return dbRecord;
+}
+
 /**
  * Create a new booking
  */
 export async function createBooking(booking: Partial<Booking>) {
   const supabase = createClient();
-  
-  // Transform to database format and prepare for insert
-  const { id, createdAtUtc, updatedAtUtc, ...bookingData } = booking;
-  const dbBooking = toDatabase(bookingData);
-  
-  // Keep ID if provided (for consistency with client-generated IDs)
-  if (id) {
-    dbBooking.id = id;
-  }
+  const dbBooking = buildInsertPayload(booking);
   
   const { data, error } = await supabase
     .from('bookings')
@@ -348,11 +348,7 @@ export async function getPayments(): Promise<Payment[]> {
  */
 export async function createPayment(payment: Partial<Payment>) {
   const supabase = createClient();
-  
-  const { id, createdAtUtc, updatedAtUtc, ...paymentData } = payment;
-  const dbPayment = toDatabase(paymentData);
-  
-  if (id) dbPayment.id = id;
+  const dbPayment = buildInsertPayload(payment);
   
   const { data, error } = await supabase
     .from('payments')
@@ -406,11 +402,7 @@ export async function getInvoices(): Promise<Invoice[]> {
  */
 export async function createInvoice(invoice: Partial<Invoice>) {
   const supabase = createClient();
-  
-  const { id, createdAtUtc, updatedAtUtc, ...invoiceData } = invoice;
-  const dbInvoice = toDatabase(invoiceData);
-  
-  if (id) dbInvoice.id = id;
+  const dbInvoice = buildInsertPayload(invoice);
   
   const { data, error } = await supabase
     .from('invoices')
@@ -450,11 +442,7 @@ export async function getEventPlanningRequests(): Promise<EventPlanningRequest[]
  */
 export async function createEventPlanningRequest(request: Partial<EventPlanningRequest>) {
   const supabase = createClient();
-  
-  const { id, createdAtUtc, updatedAtUtc, ...requestData } = request;
-  const dbRequest = toDatabase(requestData);
-  
-  if (id) dbRequest.id = id;
+  const dbRequest = buildInsertPayload(request);
   
   const { data, error } = await supabase
     .from('event_planning_requests')
@@ -511,11 +499,7 @@ export async function getReviews(): Promise<Review[]> {
  */
 export async function createReview(review: Partial<Review>) {
   const supabase = createClient();
-  
-  const { id, createdAtUtc, updatedAtUtc, ...reviewData } = review;
-  const dbReview = toDatabase(reviewData);
-  
-  if (id) dbReview.id = id;
+  const dbReview = buildInsertPayload(review);
   
   const { data, error } = await supabase
     .from('reviews')
@@ -557,11 +541,7 @@ export async function createSupportEnquiry(
   enquiry: Partial<SupportEnquiry>
 ) {
   const supabase = createClient();
-  
-  const { id, createdAtUtc, updatedAtUtc, ...enquiryData } = enquiry;
-  const dbEnquiry = toDatabase(enquiryData);
-  
-  if (id) dbEnquiry.id = id;
+  const dbEnquiry = buildInsertPayload(enquiry);
   
   const { data, error } = await supabase
     .from('support_enquiries')
@@ -586,15 +566,15 @@ export async function getVenues(): Promise<Venue[]> {
   const { data, error } = await supabase
     .from('venues')
     .select('*')
-    .eq('is_active', true)
+    .eq('is_published', true)
     .order('name');
 
   if (error) {
-    console.error('Error fetching venues:', error);
+    console.error('Error fetching venues:', `${error.code}: ${error.message}`);
     return [];
   }
 
-  return data as Venue[];
+  return fromDatabaseArray<Venue>(data);
 }
 
 /**
@@ -645,14 +625,16 @@ export async function getLocations(): Promise<Location[]> {
   const { data, error } = await supabase
     .from('locations')
     .select('*')
-    .order('name');
+    .order('city')
+    .order('area')
+    .order('neighbourhood');
 
   if (error) {
-    console.error('Error fetching locations:', error);
+    console.error('Error fetching locations:', `${error.code}: ${error.message}`);
     return [];
   }
 
-  return data as Location[];
+  return fromDatabaseArray<Location>(data);
 }
 
 /**
@@ -760,12 +742,12 @@ export async function getSiteSettings(): Promise<SiteSettings | null> {
   const { data, error } = await supabase
     .from('site_settings')
     .select('*')
-    .single();
+    .maybeSingle();
 
   if (error) {
-    console.error('Error fetching site settings:', error);
+    console.error('Error fetching site settings:', `${error.code}: ${error.message}`);
     return null;
   }
 
-  return data as SiteSettings;
+  return fromDatabase<SiteSettings>(data);
 }
