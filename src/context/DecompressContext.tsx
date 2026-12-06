@@ -892,6 +892,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         if (local.siteSettings) {
           setSiteSettings({
             ...local.siteSettings,
+            supportEmail: SEED_SITE_SETTINGS.supportEmail,
             supportPhone:
               local.siteSettings.supportPhone === '+234 800 332 6677'
                 ? SEED_SITE_SETTINGS.supportPhone
@@ -916,7 +917,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
         const remoteSettings = await SupabaseData.getSiteSettings();
         if (active && remoteSettings) {
-          setSiteSettings(remoteSettings);
+          setSiteSettings({
+            ...remoteSettings,
+            supportEmail: SEED_SITE_SETTINGS.supportEmail,
+          });
         }
 
         const remoteCats = await SupabaseData.getCategories();
