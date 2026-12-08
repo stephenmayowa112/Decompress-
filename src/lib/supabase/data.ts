@@ -269,9 +269,9 @@ export async function getBooking(bookingId: string): Promise<Booking | null> {
 
 function buildInsertPayload<T extends { id?: string }>(record: T): Record<string, any> {
   const dbRecord = toDatabase(prepareForInsert(record as Record<string, any>));
-  if (record.id) {
-    dbRecord.id = record.id;
-  }
+  // Remove the id field to let Supabase auto-generate a proper UUID
+  // Custom IDs like "id_xxx" are not valid UUIDs
+  delete dbRecord.id;
   return dbRecord;
 }
 
