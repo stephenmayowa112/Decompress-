@@ -15,7 +15,7 @@ import { formatCurrencyMinor, formatUtcTimestamp } from '@/src/lib/format';
 import { downloadInvoicePdf } from '@/src/lib/pdf-invoice';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
 import * as SupabaseData from '@/src/lib/supabase/data';
-import type { Payment } from '@/src/types';
+import type { Payment, Booking } from '@/src/types/domain';
 
 export default function TokenisedPaymentPage({
   params,
