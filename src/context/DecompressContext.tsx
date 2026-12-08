@@ -1364,7 +1364,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const nowIso = new Date().toISOString();
       const bookingId = generateSecureToken('id');
       const reference = generateBookingReference();
-      const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : '';
+      const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : null;
 
       const booking: Booking = {
         id: bookingId,
@@ -1373,7 +1373,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         venueId: venue.id,
         venueName: venue.name,
         venueSlug: venue.slug,
-        userId: verifiedUid,
+        userId: verifiedUid || undefined, // null/undefined for guests, UUID for logged-in users
         guestName: input.guestName.trim().slice(0, 120),
         guestEmail: input.guestEmail.trim().toLowerCase().slice(0, 160),
         guestPhone: input.guestPhone.trim().slice(0, 40),
@@ -1405,13 +1405,15 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       setBookings((prev) => [booking, ...prev]);
       setBookingHistory((prev) => [historyEntry, ...prev]);
 
-      if (verifiedUid) {
-        try {
-          // Send to Supabase (will be transformed to snake_case automatically)
-          await SupabaseData.createBooking(booking);
-        } catch {
-          // Persisted locally as fallback
-        }
+      // ALWAYS send to Supabase (both guest and authenticated bookings)
+      try {
+        console.log('[submitBookingRequest] Attempting to create booking in Supabase:', booking);
+        await SupabaseData.createBooking(booking);
+        console.log('[submitBookingRequest] Booking created successfully in Supabase');
+      } catch (err) {
+        // Persisted locally as fallback
+        console.error('[submitBookingRequest] FAILED to create booking in Supabase:', err);
+        console.error('[submitBookingRequest] Booking will be saved locally only');
       }
 
       recordEmail('booking_received', {
