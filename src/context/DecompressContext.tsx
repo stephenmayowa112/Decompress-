@@ -280,6 +280,7 @@ interface DecompressContextValue {
   facilities: Facility[];
   experienceTags: ExperienceTag[];
   venues: Venue[];
+  venuesLoaded: boolean;
   addOns: AddOn[];
   faqTopics: FAQTopic[];
   faqItems: FAQItem[];
@@ -371,7 +372,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   const [locations, setLocations] = useState<Location[]>(SEED_LOCATIONS);
   const [facilities, setFacilities] = useState<Facility[]>(SEED_FACILITIES);
   const [experienceTags, setExperienceTags] = useState<ExperienceTag[]>(SEED_EXPERIENCE_TAGS);
-  const [venues, setVenues] = useState<Venue[]>(SEED_VENUES);
+  const [venues, setVenues] = useState<Venue[]>([]);  // Start empty - load from Supabase only
+  const [venuesLoaded, setVenuesLoaded] = useState(false);
   const [addOns] = useState<AddOn[]>(SEED_ADD_ONS);
   const [faqTopics] = useState<FAQTopic[]>(SEED_FAQ_TOPICS);
   const [faqItems, setFaqItems] = useState<FAQItem[]>(SEED_FAQ_ITEMS);
@@ -945,6 +947,12 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         const remoteVenues = await SupabaseData.getVenues();
         if (active && remoteVenues.length > 0) {
           setVenues(upgradeLegacyVenueImages(remoteVenues));
+          setVenuesLoaded(true);
+        } else if (active) {
+          // Fallback to seed venues only if Supabase is completely empty
+          console.warn('[DecompressContext] No venues found in Supabase, using seed data as fallback');
+          setVenues(SEED_VENUES);
+          setVenuesLoaded(true);
         }
 
         const remoteSettings = await SupabaseData.getSiteSettings();
@@ -2305,6 +2313,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         facilities,
         experienceTags,
         venues,
+        venuesLoaded,
         addOns,
         faqTopics,
         faqItems,
