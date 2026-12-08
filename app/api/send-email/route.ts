@@ -44,13 +44,21 @@ export async function POST(request: NextRequest) {
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'notifications@decompresshub.com';
 
     // Send email via Resend
-    const data = await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject,
       html: htmlBody,
       text: plainTextBody || undefined,
     });
+
+    if (error) {
+      console.error('Error sending email via Resend:', error.message);
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.statusCode ?? 502 }
+      );
+    }
 
     console.log(`Email sent successfully: ${data.id} to ${to}`);
 
