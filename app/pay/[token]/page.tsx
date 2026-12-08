@@ -1,6 +1,6 @@
 'use client';
 
-import React, { use, useState } from 'react';
+import React, { use, useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -14,6 +14,8 @@ import { useDecompress } from '@/src/context/DecompressContext';
 import { formatCurrencyMinor, formatUtcTimestamp } from '@/src/lib/format';
 import { downloadInvoicePdf } from '@/src/lib/pdf-invoice';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
+import * as SupabaseData from '@/src/lib/supabase/data';
+import type { Payment } from '@/src/types';
 
 export default function TokenisedPaymentPage({
   params,
@@ -22,8 +24,8 @@ export default function TokenisedPaymentPage({
 }) {
   const { token } = use(params);
   const {
-    payments,
-    bookings,
+    payments: contextPayments,
+    bookings: contextBookings,
     invoices,
     wallet,
     siteSettings,
@@ -32,8 +34,41 @@ export default function TokenisedPaymentPage({
     payBookingWithWallet,
   } = useDecompress();
 
-  const payment = payments.find((p) => p.guestPayToken === token);
-  const booking = payment ? bookings.find((b) => b.id === payment.bookingId) : undefined;
+  const [payment, setPayment] = useState<Payment | null | undefined>(undefined);
+  const [booking, setBooking] = useState<any>(undefined);
+  const [loading, setLoading] = useState(true);
+
+  // Load payment from Supabase on mount
+  useEffect(() => {
+    async function loadPayment() {
+      try {
+        // First try context (for same-session payments)
+        const contextPayment = contextPayments.find((p) => p.guestPayToken === token);
+        if (contextPayment) {
+          setPayment(contextPayment);
+          const contextBooking = contextBookings.find((b) => b.id === contextPayment.bookingId);
+          setBooking(contextBooking);
+          setLoading(false);
+          return;
+        }
+
+        // Fall back to Supabase (for cross-session/email link access)
+        const dbPayment = await SupabaseData.getPaymentByToken(token);
+        setPayment(dbPayment);
+        
+        if (dbPayment) {
+          const dbBooking = await SupabaseData.getBooking(dbPayment.bookingId);
+          setBooking(dbBooking);
+        }
+      } catch (err) {
+        console.error('Error loading payment:', err);
+        setPayment(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadPayment();
+  }, [token, contextPayments, contextBookings]);
   const existingInvoice = booking ? invoices.find((inv) => inv.bookingId === booking.id) : undefined;
 
   const [processing, setProcessing] = useState(false);
@@ -43,6 +78,14 @@ export default function TokenisedPaymentPage({
 
   const activeInvoice =
     existingInvoice || invoices.find((inv) => inv.id === paidInvoiceId);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 sm:py-16 text-center space-y-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-brand-navy">Loading payment details...</h1>
+      </div>
+    );
+  }
 
   if (!payment || !booking) {
     return (

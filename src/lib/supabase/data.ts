@@ -369,6 +369,30 @@ export async function getPayments(): Promise<Payment[]> {
 }
 
 /**
+ * Get a payment by guest pay token
+ */
+export async function getPaymentByToken(guestPayToken: string): Promise<Payment | null> {
+  const supabase = createClient();
+  
+  const { data, error } = await supabase
+    .from('payments')
+    .select('*')
+    .eq('guest_pay_token', guestPayToken)
+    .single();
+
+  if (error) {
+    if (error.code === 'PGRST116') {
+      // Not found
+      return null;
+    }
+    console.error('Error fetching payment by token:', error);
+    throw error;
+  }
+
+  return fromDatabase<Payment>(data);
+}
+
+/**
  * Create a payment
  */
 export async function createPayment(payment: Partial<Payment>) {
