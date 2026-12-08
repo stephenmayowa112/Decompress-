@@ -444,7 +444,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   ]);
 
   const recordEmail = useCallback(
-    (template: EmailTemplateKey, payload: Omit<EmailTemplatePayload, 'supportEmail'>) => {
+    async (template: EmailTemplateKey, payload: Omit<EmailTemplatePayload, 'supportEmail'>) => {
       const built = buildTransactionalEmail(template, {
         ...payload,
         supportEmail: siteSettings.supportEmail,
@@ -453,8 +453,40 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         ...built,
         id: generateSecureToken('id'),
         sentAtUtc: new Date().toISOString(),
-        provider: 'decompress_transactional_sandbox',
+        provider: 'resend',
       };
+
+      // Send email via Resend API (only in browser/client context)
+      if (typeof window !== 'undefined') {
+        try {
+          const response = await fetch('/api/send-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: built.to,
+              subject: built.subject,
+              htmlBody: built.htmlBody,
+              plainTextBody: built.plainTextBody,
+            }),
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+            console.log('Email sent successfully via Resend:', result.messageId);
+            // Update entry with Resend message ID
+            entry.id = result.messageId || entry.id;
+          } else {
+            const error = await response.json();
+            console.error('Failed to send email via Resend:', error);
+            entry.provider = 'resend_failed';
+          }
+        } catch (error) {
+          console.error('Error calling send-email API:', error);
+          entry.provider = 'resend_error';
+        }
+      }
+
+      // Keep local log for admin viewing
       setEmailLogs((prev) => [entry, ...prev].slice(0, 100));
       return entry;
     },
