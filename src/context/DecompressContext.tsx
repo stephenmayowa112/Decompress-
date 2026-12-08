@@ -1638,8 +1638,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       
       // If not in context, load from Supabase (for cross-session access)
       if (!payment) {
-        payment = await SupabaseData.getPaymentByToken(guestPayToken);
-        if (!payment) throw new Error('Payment link is invalid or has expired.');
+        const dbPayment = await SupabaseData.getPaymentByToken(guestPayToken);
+        if (!dbPayment) throw new Error('Payment link is invalid or has expired.');
+        payment = dbPayment;
       }
       
       // Try to find booking in context first
@@ -1647,8 +1648,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       
       // If not in context, load from Supabase
       if (!booking) {
-        booking = await SupabaseData.getBooking(payment.bookingId);
-        if (!booking) throw new Error('Associated booking could not be found.');
+        const dbBooking = await SupabaseData.getBooking(payment.bookingId);
+        if (!dbBooking) throw new Error('Associated booking could not be found.');
+        booking = dbBooking;
       }
 
       // Idempotency short-circuit if already confirmed & paid
