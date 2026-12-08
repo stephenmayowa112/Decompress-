@@ -1632,11 +1632,23 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       guestPayToken: string,
       method: 'guest_checkout_link' | 'wallet' | 'card_sandbox'
     ) => {
-      const payment = payments.find((p) => p.guestPayToken === guestPayToken);
-      if (!payment) throw new Error('Payment link is invalid or has expired.');
-
-      const booking = bookings.find((b) => b.id === payment.bookingId);
-      if (!booking) throw new Error('Associated booking could not be found.');
+      // Try to find payment in context first
+      let payment = payments.find((p) => p.guestPayToken === guestPayToken);
+      
+      // If not in context, load from Supabase (for cross-session access)
+      if (!payment) {
+        payment = await SupabaseData.getPaymentByToken(guestPayToken);
+        if (!payment) throw new Error('Payment link is invalid or has expired.');
+      }
+      
+      // Try to find booking in context first
+      let booking = bookings.find((b) => b.id === payment.bookingId);
+      
+      // If not in context, load from Supabase
+      if (!booking) {
+        booking = await SupabaseData.getBooking(payment.bookingId);
+        if (!booking) throw new Error('Associated booking could not be found.');
+      }
 
       // Idempotency short-circuit if already confirmed & paid
       const existingInvoice = invoices.find((inv) => inv.bookingId === booking.id);

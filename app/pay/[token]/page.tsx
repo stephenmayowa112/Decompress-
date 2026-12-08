@@ -42,17 +42,8 @@ export default function TokenisedPaymentPage({
   useEffect(() => {
     async function loadPayment() {
       try {
-        // First try context (for same-session payments)
-        const contextPayment = contextPayments.find((p) => p.guestPayToken === token);
-        if (contextPayment) {
-          setPayment(contextPayment);
-          const contextBooking = contextBookings.find((b) => b.id === contextPayment.bookingId);
-          setBooking(contextBooking);
-          setLoading(false);
-          return;
-        }
-
-        // Fall back to Supabase (for cross-session/email link access)
+        // Always load from Supabase to get the latest status
+        // Payment links are designed for email access (cross-session)
         const dbPayment = await SupabaseData.getPaymentByToken(token);
         setPayment(dbPayment);
         
@@ -68,7 +59,7 @@ export default function TokenisedPaymentPage({
       }
     }
     loadPayment();
-  }, [token, contextPayments, contextBookings]);
+  }, [token]);
   const existingInvoice = booking ? invoices.find((inv) => inv.bookingId === booking.id) : undefined;
 
   const [processing, setProcessing] = useState(false);
