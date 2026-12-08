@@ -57,9 +57,12 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 export async function updateUserProfile(userId: string, updates: Partial<UserProfile>) {
   const supabase = createClient();
   
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates = toDatabase(updates);
+  
   const { error } = await supabase
     .from('users')
-    .update(updates)
+    .update(dbUpdates)
     .eq('id', userId);
 
   if (error) throw error;
@@ -302,9 +305,12 @@ export async function createBooking(booking: Partial<Booking>) {
 export async function updateBooking(bookingId: string, updates: Partial<Booking>) {
   const supabase = createClient();
   
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates = toDatabase(updates);
+  
   const { error } = await supabase
     .from('bookings')
-    .update(updates)
+    .update(dbUpdates)
     .eq('id', bookingId);
 
   if (error) throw error;
@@ -415,9 +421,12 @@ export async function createPayment(payment: Partial<Payment>) {
 export async function updatePayment(paymentId: string, updates: Partial<Payment>) {
   const supabase = createClient();
   
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates = toDatabase(updates);
+  
   const { error } = await supabase
     .from('payments')
-    .update(updates)
+    .update(dbUpdates)
     .eq('id', paymentId);
 
   if (error) throw error;
@@ -512,9 +521,12 @@ export async function updateEventPlanningRequest(
 ) {
   const supabase = createClient();
   
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates = toDatabase(updates);
+  
   const { error } = await supabase
     .from('event_planning_requests')
-    .update(updates)
+    .update(dbUpdates)
     .eq('id', requestId);
 
   if (error) throw error;
@@ -609,14 +621,17 @@ export async function createSupportEnquiry(
 /**
  * Get all venues
  */
-export async function getVenues(): Promise<Venue[]> {
+export async function getVenues(includeUnpublished = false): Promise<Venue[]> {
   const supabase = createClient();
   
-  const { data, error } = await supabase
+  let query = supabase
     .from('venues')
     .select('*')
-    .eq('is_published', true)
     .order('name');
+
+  if (!includeUnpublished) query = query.eq('is_published', true);
+
+  const { data, error } = await query;
 
   if (error) {
     console.error('Error fetching venues:', `${error.code}: ${error.message}`);
@@ -684,6 +699,63 @@ export async function getLocations(): Promise<Location[]> {
   }
 
   return fromDatabaseArray<Location>(data);
+}
+
+/**
+ * Insert a venue or update an existing database venue.
+ */
+export async function saveVenue(venue: Venue): Promise<Venue> {
+  const supabase = createClient();
+  const payload = buildInsertPayload(venue);
+  const query = isUuid(venue.id)
+    ? supabase.from('venues').update(payload).eq('id', venue.id)
+    : supabase.from('venues').insert(payload);
+
+  const { data, error } = await query.select('*').single();
+  if (error) throw error;
+  return fromDatabase<Venue>(data)!;
+}
+
+/**
+ * Save a location and keep the denormalized location fields on venues in sync.
+ */
+export async function saveLocation(location: Location): Promise<Location> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc('admin_save_location', {
+    p_location_id: isUuid(location.id) ? location.id : null,
+    p_city: location.city,
+    p_area: location.area,
+    p_neighbourhood: location.neighbourhood,
+  });
+
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('The saved location was not returned by the database.');
+  return fromDatabase<Location>(row)!;
+}
+
+/**
+ * Upload a venue image to the public venue-images bucket.
+ */
+export async function uploadVenueImage(file: File): Promise<string> {
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+  const maxBytes = 8 * 1024 * 1024;
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Choose a JPG, PNG, WebP, or AVIF image.');
+  }
+  if (file.size > maxBytes) {
+    throw new Error('Venue images must be 8 MB or smaller.');
+  }
+
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'img';
+  const path = `${crypto.randomUUID()}.${extension.replace(/[^a-z0-9]/g, '')}`;
+  const supabase = createClient();
+  const { error } = await supabase.storage
+    .from('venue-images')
+    .upload(path, file, { cacheControl: '3600', contentType: file.type, upsert: false });
+
+  if (error) throw error;
+  return supabase.storage.from('venue-images').getPublicUrl(path).data.publicUrl;
 }
 
 /**
