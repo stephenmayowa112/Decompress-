@@ -105,14 +105,6 @@ export function Footer() {
                   Privacy
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/admin"
-                  className="inline-block py-1 hover:text-white hover:translate-x-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
-                >
-                  Admin Console
-                </Link>
-              </li>
             </ul>
           </div>
 

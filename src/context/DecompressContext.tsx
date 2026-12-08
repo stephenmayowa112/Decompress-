@@ -400,11 +400,11 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     'decompresshub@gmail.com',
   ]);
 
-  // SUPABASE AUTH: Check email verification status from Supabase user
+  // SUPABASE AUTH: Admin check - email in list is sufficient
+  // Note: Email verification requirement removed for development
   const isAdminUser = Boolean(
     currentUser && 
-    (currentUser.email_confirmed_at || currentUser.confirmed_at) &&
-      SUPER_ADMIN_EMAILS.has((currentUser.email || '').trim().toLowerCase())
+    SUPER_ADMIN_EMAILS.has((currentUser.email || '').trim().toLowerCase())
   );
 
   // Persist operational state locally so guest checkouts, reviews, and admin sessions stay seamless
