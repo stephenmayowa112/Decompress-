@@ -759,24 +759,41 @@ END $$;
 -- ============================================================================
 -- 9. SITE SETTINGS (singleton record)
 -- ============================================================================
--- Note: site_settings uses UUID, not integer ID
-INSERT INTO site_settings (
-  support_email,
-  support_phone,
-  support_hours,
-  guest_payment_mode,
-  wallet_enabled,
-  default_currency,
-  default_timezone
-) VALUES (
-  'decompresshub@gmail.com',
-  '+234 815 167 9375',
-  'Monday – Saturday, 8:00 AM – 10:00 PM WAT',
-  'guest_checkout',
-  true,
-  'NGN',
-  'Africa/Lagos'
-);
+-- Note: site_settings is a singleton table - update if exists, insert if not
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM site_settings LIMIT 1) THEN
+    -- Update existing settings
+    UPDATE site_settings SET
+      support_email = 'decompresshub@gmail.com',
+      support_phone = '+234 815 167 9375',
+      support_hours = 'Monday – Saturday, 8:00 AM – 10:00 PM WAT',
+      guest_payment_mode = 'guest_checkout',
+      wallet_enabled = true,
+      default_currency = 'NGN',
+      default_timezone = 'Africa/Lagos',
+      updated_at = NOW();
+  ELSE
+    -- Insert new settings
+    INSERT INTO site_settings (
+      support_email,
+      support_phone,
+      support_hours,
+      guest_payment_mode,
+      wallet_enabled,
+      default_currency,
+      default_timezone
+    ) VALUES (
+      'decompresshub@gmail.com',
+      '+234 815 167 9375',
+      'Monday – Saturday, 8:00 AM – 10:00 PM WAT',
+      'guest_checkout',
+      true,
+      'NGN',
+      'Africa/Lagos'
+    );
+  END IF;
+END $$;
 
 -- ============================================================================
 -- VERIFICATION QUERIES
