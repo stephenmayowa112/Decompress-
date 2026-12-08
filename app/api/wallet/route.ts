@@ -11,6 +11,9 @@ type WalletActionBody = {
   providerReference?: string;
   bookingReference?: string;
   description?: string;
+  bookingId?: string;
+  paymentId?: string;
+  companyName?: string;
 };
 
 async function ensureUserWallet(
@@ -119,66 +122,69 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
     const currency = (body.currency || 'NGN').slice(0, 10);
-    const currentRow = await ensureUserWallet(admin, user.id, currency);
-    const currentBalance = Number(currentRow.balance_minor || 0);
+    if (action === 'fund') {
+      const { data, error } = await admin.rpc('fund_wallet', {
+        p_user_id: user.id,
+        p_amount_minor: amountMinor,
+        p_currency: currency,
+        p_provider_reference: body.providerReference || `TX-${Date.now()}`,
+        p_description:
+          body.description || 'Wallet funding via fintech provider (Sandbox)',
+      });
 
-    if (action === 'debit' && currentBalance < amountMinor) {
+      if (error) throw error;
+      const result = data as { wallet: Record<string, unknown>; transaction: Record<string, unknown> };
+
+      return NextResponse.json({
+        wallet: fromDatabase<Wallet>(result.wallet),
+        transaction: fromDatabase<WalletTransaction>(result.transaction),
+      });
+    }
+
+    if (!body.bookingId || !body.paymentId) {
       return NextResponse.json(
-        { error: 'Insufficient wallet balance.' },
+        { error: 'Booking and payment identifiers are required.' },
         { status: 400 }
       );
     }
 
-    const nextBalance =
-      action === 'fund' ? currentBalance + amountMinor : currentBalance - amountMinor;
+    const { data, error } = await admin.rpc('complete_wallet_booking_payment', {
+      p_user_id: user.id,
+      p_booking_id: body.bookingId,
+      p_payment_id: body.paymentId,
+      p_amount_minor: amountMinor,
+      p_currency: currency,
+      p_provider_reference: body.providerReference || `TX-${Date.now()}`,
+      p_description: body.description || 'Booking payment from wallet',
+      p_company_name: body.companyName || null,
+    });
 
-    const { data: updatedWallet, error: updateError } = await admin
-      .from('wallets')
-      .update({
-        balance_minor: nextBalance,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', currentRow.id)
-      .eq('balance_minor', currentBalance)
-      .select('*')
-      .maybeSingle();
-
-    if (updateError) throw updateError;
-    if (!updatedWallet) {
-      return NextResponse.json(
-        { error: 'Wallet balance changed concurrently. Please retry.' },
-        { status: 409 }
-      );
+    if (error) {
+      const message = error.message || 'Unable to complete wallet payment.';
+      const status =
+        message.includes('Insufficient wallet balance') ? 400 :
+        message.includes('no longer pending') ? 409 :
+        message.includes('not eligible') || message.includes('mismatch') ? 409 :
+        400;
+      return NextResponse.json({ error: message }, { status });
     }
 
-    const txInsert = {
-      wallet_id: updatedWallet.id,
-      user_id: user.id,
-      type: action === 'fund' ? 'funding' : 'booking_payment',
-      amount_minor: amountMinor,
-      currency: updatedWallet.currency || currency,
-      status: 'succeeded',
-      provider_reference: (body.providerReference || `TX-${Date.now()}`).slice(0, 120),
-      booking_reference: body.bookingReference ? body.bookingReference.slice(0, 20) : null,
-      description: (
-        body.description ||
-        (action === 'fund'
-          ? 'Wallet funding via fintech provider (Sandbox)'
-          : 'Booking payment from wallet')
-      ).slice(0, 300),
+    const result = data as {
+      duplicate: boolean;
+      wallet: Record<string, unknown>;
+      transaction: Record<string, unknown> | null;
+      booking: Record<string, unknown>;
+      payment: Record<string, unknown>;
+      invoice: Record<string, unknown>;
     };
 
-    const { data: createdTx, error: txError } = await admin
-      .from('wallet_transactions')
-      .insert(txInsert)
-      .select('*')
-      .single();
-
-    if (txError) throw txError;
-
     return NextResponse.json({
-      wallet: fromDatabase<Wallet>(updatedWallet),
-      transaction: fromDatabase<WalletTransaction>(createdTx),
+      duplicate: result.duplicate,
+      wallet: fromDatabase<Wallet>(result.wallet),
+      transaction: result.transaction ? fromDatabase<WalletTransaction>(result.transaction) : null,
+      booking: fromDatabase(result.booking),
+      payment: fromDatabase(result.payment),
+      invoice: fromDatabase(result.invoice),
     });
   } catch (err) {
     console.error('POST /api/wallet failed:', err);

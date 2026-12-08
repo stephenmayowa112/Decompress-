@@ -2039,77 +2039,103 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         throw new Error('No pending payment record found for this booking.');
       }
 
-      const result = await completePaymentCheckout(payment.guestPayToken, 'wallet');
-      if (!result.duplicate) {
-        const nowIso = new Date().toISOString();
-        const description = `Booking payment for ${booking.venueName} (${booking.reference})`;
-        let nextWallet: Wallet = {
-          ...activeWallet,
-          balanceMinor: activeWallet.balanceMinor - booking.amountDueMinor,
-          updatedAtUtc: nowIso,
-        };
-        let tx: WalletTransaction = {
-          id: generateSecureToken('tx'),
-          walletId: nextWallet.id,
-          userId: currentUser.id,
-          type: 'booking_payment',
+      const description = `Booking payment for ${booking.venueName} (${booking.reference})`;
+      const res = await fetch('/api/wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'debit',
           amountMinor: booking.amountDueMinor,
           currency: booking.currency,
-          status: 'succeeded',
           providerReference: payment.providerReference,
           bookingReference: booking.reference,
           description,
-          createdAtUtc: nowIso,
-        };
+          bookingId: booking.id,
+          paymentId: payment.id,
+          companyName: userProfile.companyName,
+        }),
+      });
 
-        let syncedViaApi = false;
-        if (typeof window !== 'undefined') {
-          try {
-            const res = await fetch('/api/wallet', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'debit',
-                amountMinor: booking.amountDueMinor,
-                currency: booking.currency,
-                providerReference: payment.providerReference,
-                bookingReference: booking.reference,
-                description,
-              }),
-            });
-            if (res.ok) {
-              const payload = (await res.json()) as {
-                wallet?: Wallet;
-                transaction?: WalletTransaction;
-              };
-              if (payload.wallet) nextWallet = payload.wallet;
-              if (payload.transaction) tx = payload.transaction;
-              syncedViaApi = true;
-            }
-          } catch {
-            // Fall back to direct Supabase/local mirror
-          }
-        }
+      const payload = (await res.json()) as {
+        error?: string;
+        duplicate?: boolean;
+        wallet?: Wallet;
+        transaction?: WalletTransaction | null;
+        booking?: Booking;
+        payment?: Payment;
+        invoice?: Invoice;
+      };
 
-        if (!syncedViaApi) {
-          try {
-            const persistedWallet = await SupabaseData.upsertWallet(nextWallet);
-            if (persistedWallet) {
-              nextWallet = persistedWallet;
-              tx = { ...tx, walletId: persistedWallet.id };
-            }
-            const persistedTx = await SupabaseData.createWalletTransaction(stripUndefined(tx));
-            if (persistedTx) tx = persistedTx;
-          } catch {
-            // Non-fatal
-          }
-        }
-
-        setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: nextWallet }));
-        setWalletTransactions((prev) => [tx, ...prev]);
+      if (!res.ok || !payload.booking || !payload.invoice || !payload.wallet) {
+        throw new Error(payload.error || 'Unable to complete wallet payment.');
       }
 
-      return { booking: result.booking, invoice: result.invoice };
+      setWalletsByUser((prev) => ({ ...prev, [currentUser.id]: payload.wallet! }));
+      if (payload.transaction) {
+        setWalletTransactions((prev) => [payload.transaction!, ...prev]);
+      }
+      setBookings((prev) =>
+        prev.map((b) => (b.id === payload.booking!.id ? payload.booking! : b))
+      );
+      if (payload.payment) {
+        setPayments((prev) =>
+          prev.map((p) => (p.id === payload.payment!.id ? payload.payment! : p))
+        );
+      }
+      setInvoices((prev) =>
+        prev.some((inv) => inv.bookingId === payload.invoice!.bookingId)
+          ? prev
+          : [payload.invoice!, ...prev]
+      );
+
+      if (!payload.duplicate) {
+        const nowIso = new Date().toISOString();
+        const historyEntry: BookingStatusHistory = {
+          id: generateSecureToken('id'),
+          bookingId: payload.booking.id,
+          fromStatus: 'approved',
+          toStatus: 'confirmed',
+          actor: 'payment_webhook:wallet',
+          note: `Wallet payment ${payment.providerReference} verified and debited.`,
+          timestampUtc: nowIso,
+        };
+        setBookingHistory((prev) => [historyEntry, ...prev]);
+        setSettlements((prev) =>
+          prev.some((s) => s.bookingId === payload.booking!.id)
+            ? prev
+            : [
+                {
+                  id: payload.booking!.id,
+                  bookingId: payload.booking!.id,
+                  bookingReference: payload.booking!.reference,
+                  customerAmountReceivedMinor: booking.amountDueMinor!,
+                  venueBillAmountMinor: 0,
+                  agreedDiscountMinor: 0,
+                  decompressShareMinor: 0,
+                  amountPayableToVenueMinor: 0,
+                  amountRetainedMinor: 0,
+                  currency: booking.currency,
+                  settlementStatus: 'unreconciled',
+                  updatedBy: 'system_on_wallet_payment',
+                  updatedAtUtc: nowIso,
+                },
+                ...prev,
+              ]
+        );
+        recordEmail('booking_confirmed', {
+          recipientName: payload.booking.guestName,
+          recipientEmail: payload.booking.guestEmail,
+          reference: payload.booking.reference,
+          venueName: payload.booking.venueName,
+          eventDate: payload.booking.date,
+          preferredTime: payload.booking.preferredTime,
+          invoiceNumber: payload.invoice.invoiceNumber,
+          amountMinor: payload.invoice.amountPaidMinor,
+          currency: payload.invoice.currency,
+        });
+      }
+
+      return { booking: payload.booking, invoice: payload.invoice };
     },
     [
       siteSettings.walletEnabled,
@@ -2118,7 +2144,6 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       bookings,
       walletsByUser,
       payments,
-      completePaymentCheckout,
     ]
   );
 
