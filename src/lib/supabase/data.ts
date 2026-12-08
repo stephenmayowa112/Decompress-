@@ -48,7 +48,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     return null;
   }
 
-  return data as UserProfile;
+  return fromDatabase<UserProfile>(data);
 }
 
 /**
@@ -244,7 +244,7 @@ export async function getBookings(userId?: string): Promise<Booking[]> {
   }
 
   console.log(`[getBookings] Fetched ${data?.length || 0} bookings for userId: ${userId || 'ALL (admin)'}`);
-  return data as Booking[];
+  return fromDatabaseArray<Booking>(data);
 }
 
 /**
@@ -264,7 +264,7 @@ export async function getBooking(bookingId: string): Promise<Booking | null> {
     return null;
   }
 
-  return data as Booking;
+  return fromDatabase<Booking>(data);
 }
 
 function buildInsertPayload<T extends { id?: string }>(record: T): Record<string, any> {
@@ -365,7 +365,7 @@ export async function getPayments(): Promise<Payment[]> {
     return [];
   }
 
-  return data as Payment[];
+  return fromDatabaseArray<Payment>(data);
 }
 
 /**
@@ -419,7 +419,7 @@ export async function getInvoices(): Promise<Invoice[]> {
     return [];
   }
 
-  return data as Invoice[];
+  return fromDatabaseArray<Invoice>(data);
 }
 
 /**
@@ -459,7 +459,7 @@ export async function getEventPlanningRequests(): Promise<EventPlanningRequest[]
     return [];
   }
 
-  return data as EventPlanningRequest[];
+  return fromDatabaseArray<EventPlanningRequest>(data);
 }
 
 /**
@@ -516,7 +516,7 @@ export async function getReviews(): Promise<Review[]> {
     return [];
   }
 
-  return data as Review[];
+  return fromDatabaseArray<Review>(data);
 }
 
 /**
@@ -556,7 +556,7 @@ export async function getSupportEnquiries(): Promise<SupportEnquiry[]> {
     return [];
   }
 
-  return data as SupportEnquiry[];
+  return fromDatabaseArray<SupportEnquiry>(data);
 }
 
 /**
@@ -619,7 +619,7 @@ export async function getVenue(venueId: string): Promise<Venue | null> {
     return null;
   }
 
-  return data as Venue;
+  return fromDatabase<Venue>(data);
 }
 
 /**
@@ -638,7 +638,7 @@ export async function getCategories(): Promise<Category[]> {
     return [];
   }
 
-  return data as Category[];
+  return fromDatabaseArray<Category>(data);
 }
 
 /**
@@ -678,7 +678,7 @@ export async function getFacilities(): Promise<Facility[]> {
     return [];
   }
 
-  return data as Facility[];
+  return fromDatabaseArray<Facility>(data);
 }
 
 /**
@@ -697,7 +697,7 @@ export async function getExperienceTags(): Promise<ExperienceTag[]> {
     return [];
   }
 
-  return data as ExperienceTag[];
+  return fromDatabaseArray<ExperienceTag>(data);
 }
 
 /**
@@ -717,7 +717,7 @@ export async function getAddOns(): Promise<AddOn[]> {
     return [];
   }
 
-  return data as AddOn[];
+  return fromDatabaseArray<AddOn>(data);
 }
 
 /**
@@ -736,7 +736,7 @@ export async function getFAQTopics(): Promise<FAQTopic[]> {
     return [];
   }
 
-  return data as FAQTopic[];
+  return fromDatabaseArray<FAQTopic>(data);
 }
 
 /**
@@ -755,7 +755,7 @@ export async function getFAQItems(): Promise<FAQItem[]> {
     return [];
   }
 
-  return data as FAQItem[];
+  return fromDatabaseArray<FAQItem>(data);
 }
 
 /**
@@ -776,3 +776,4 @@ export async function getSiteSettings(): Promise<SiteSettings | null> {
 
   return fromDatabase<SiteSettings>(data);
 }
+
