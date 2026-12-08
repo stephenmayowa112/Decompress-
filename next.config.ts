@@ -10,6 +10,10 @@ const SECURITY_HEADERS = [
   },
 ];
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : null;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -50,6 +54,16 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      ...(supabaseUrl
+        ? [
+            {
+              protocol: supabaseUrl.protocol === 'http:' ? ('http' as const) : ('https' as const),
+              hostname: supabaseUrl.hostname,
+              port: supabaseUrl.port,
+              pathname: '/storage/v1/object/public/**',
+            },
+          ]
+        : []),
     ],
   },
   output: 'standalone',

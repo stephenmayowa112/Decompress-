@@ -4,21 +4,18 @@ import React, { useState } from 'react';
 import { Database, Save } from 'lucide-react';
 import { useDecompress } from '@/src/context/DecompressContext';
 import { GuestPaymentMode, SiteSettings } from '@/src/types/domain';
-import { formatBudgetRange } from '@/src/lib/format';
+import { AdminVenueCmsManager } from '@/src/components/admin/AdminVenueCmsManager';
 
 export function AdminVenuesSettingsTab() {
   const {
-    venues,
     siteSettings,
     isSeedingDatabase,
     databaseSeedStatus,
     adminUpdateSiteSettings,
-    adminSaveVenue,
     syncSeedDataToDatabase,
   } = useDecompress();
 
   const [settingsForm, setSettingsForm] = useState<SiteSettings>(siteSettings);
-  const [offerDrafts, setOfferDrafts] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -166,97 +163,7 @@ export function AdminVenuesSettingsTab() {
         </form>
       </section>
 
-      {/* 2. Venues Directory Quick Manager */}
-      <section className="rounded-2xl bg-white p-4 sm:p-6 border border-brand-navy/15 space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-brand-navy">
-            Venues Directory ({venues.length} Venues)
-          </h2>
-          <p className="text-xs text-brand-navy/75">
-            Manage publication visibility, Featured status, and Confirmed Decompress Offers.
-          </p>
-        </div>
-
-        <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
-          {venues.map((venue) => {
-            const offerValue = offerDrafts[venue.id] ?? venue.confirmedOfferText ?? '';
-            return (
-              <div
-                key={venue.id}
-                className="rounded-xl bg-surface p-4 border border-brand-navy/10 space-y-2.5"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-brand-navy">{venue.name}</p>
-                    <p className="text-xs text-brand-navy/70">
-                      {venue.neighbourhood}, {venue.city} · Budget Range:{' '}
-                      {formatBudgetRange(
-                        venue.budgetMinMinor,
-                        venue.budgetMaxMinor,
-                        venue.currency,
-                        venue.budgetBasis
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminSaveVenue({ ...venue, isPublished: !venue.isPublished })
-                      }
-                      className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                        venue.isPublished
-                          ? 'bg-surface-teal text-brand-teal-text border-brand-teal/40'
-                          : 'bg-white text-brand-navy/60 border-brand-navy/20'
-                      }`}
-                    >
-                      {venue.isPublished ? 'Published' : 'Draft'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminSaveVenue({ ...venue, isFeatured: !venue.isFeatured })
-                      }
-                      className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                        venue.isFeatured
-                          ? 'bg-brand-navy text-white border-brand-navy'
-                          : 'bg-white text-brand-navy/70 border-brand-navy/20'
-                      }`}
-                    >
-                      {venue.isFeatured ? 'Featured' : 'Standard'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Confirmed Decompress Offer (leave empty to hide)..."
-                    value={offerValue}
-                    onChange={(e) =>
-                      setOfferDrafts((prev) => ({ ...prev, [venue.id]: e.target.value }))
-                    }
-                    className="flex-1 min-h-[38px] rounded-xl border border-brand-navy/15 bg-white px-3 py-1 text-xs text-brand-navy"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void adminSaveVenue({
-                        ...venue,
-                        confirmedOfferText: offerValue.trim() || undefined,
-                      });
-                      setBanner(`Updated confirmed offer for ${venue.name}.`);
-                    }}
-                    className="w-full sm:w-auto min-h-[38px] px-3.5 py-1 rounded-xl bg-brand-teal text-white text-xs font-semibold hover:bg-brand-teal-dark cursor-pointer shrink-0"
-                  >
-                    Save Offer
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <AdminVenueCmsManager />
     </div>
   );
 }
