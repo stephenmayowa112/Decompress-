@@ -311,14 +311,15 @@ export async function linkGuestBookingsByEmail(email: string, userId: string): P
   const supabase = createClient();
   
   // Find unlinked bookings with matching guest email
+  // Use .is('user_id', null) for NULL values instead of empty string
   const { data: unlinkedBookings, error: fetchError } = await supabase
     .from('bookings')
     .select('id')
-    .eq('user_id', '')
+    .is('user_id', null)
     .eq('guest_email', email);
 
   if (fetchError) {
-    console.error('Error finding guest bookings:', fetchError);
+    console.error('Error finding guest bookings:', JSON.stringify(fetchError, null, 2));
     return 0;
   }
 
@@ -331,7 +332,7 @@ export async function linkGuestBookingsByEmail(email: string, userId: string): P
     .in('id', unlinkedBookings.map((b) => b.id));
 
   if (updateError) {
-    console.error('Error linking guest bookings:', updateError);
+    console.error('Error linking guest bookings:', JSON.stringify(updateError, null, 2));
     return 0;
   }
 
@@ -405,10 +406,10 @@ export async function getInvoices(): Promise<Invoice[]> {
   const { data, error } = await supabase
     .from('invoices')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('issued_at', { ascending: false });
 
   if (error) {
-    console.error('Error fetching invoices:', error);
+    console.error('Error fetching invoices:', JSON.stringify(error, null, 2));
     return [];
   }
 

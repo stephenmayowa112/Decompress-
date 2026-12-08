@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   CalendarCheck2,
   ClipboardList,
@@ -17,11 +18,11 @@ import { AdminEventsTab } from '@/src/components/admin/AdminEventsTab';
 import { AdminCmsTab } from '@/src/components/admin/AdminCmsTab';
 import { AdminVenuesSettingsTab } from '@/src/components/admin/AdminVenuesSettingsTab';
 import { formatUtcTimestamp } from '@/src/lib/format';
-import { BrandLinkButton } from '@/src/components/ui/Button';
 
 type AdminTab = 'bookings' | 'finance' | 'events' | 'cms' | 'settings' | 'emails';
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const {
     currentUser,
     isAdminUser,
@@ -77,6 +78,31 @@ export default function AdminDashboardPage() {
 
   const activeEmail = emailLogs.find((e) => e.id === selectedEmailId) || emailLogs[0] || null;
 
+  // Show access denied for non-admins (no redirect, just block access)
+  if (!isAdminUser) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <div className="rounded-2xl bg-red-50 border border-red-200 p-8 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-red-900">Access Denied</h1>
+          <p className="text-red-700">
+            You do not have permission to access the admin dashboard.
+          </p>
+          <p className="text-sm text-red-600">
+            {currentUser ? `Signed in as: ${currentUser.email}` : 'Not signed in'}
+          </p>
+          <div className="pt-4">
+            <a
+              href="/account"
+              className="inline-block px-6 py-3 bg-brand-navy text-white rounded-xl font-semibold hover:bg-brand-navy/90 transition-colors"
+            >
+              Go to My Account
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-6">
       {/* Branded Admin Header */}
@@ -95,26 +121,9 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="shrink-0 text-xs text-surface-teal/90 space-y-1">
-          {isAdminUser ? (
-            <p className="font-semibold break-words">
-              Signed in as Superuser ({currentUser?.email})
-            </p>
-          ) : (
-            <div className="rounded-2xl bg-white/10 p-3.5 space-y-2 max-w-xs">
-              <p className="font-semibold text-white">Preview Mode</p>
-              <p className="text-[11px] text-surface-teal/90">
-                Sign in with administrator credentials to manage and save changes to the database.
-              </p>
-              <BrandLinkButton
-                href="/login?next=/admin"
-                variant="primary"
-                size="sm"
-                fullWidthOnMobile={false}
-              >
-                Admin Sign In
-              </BrandLinkButton>
-            </div>
-          )}
+          <p className="font-semibold break-words">
+            Signed in as Superuser ({currentUser?.email})
+          </p>
         </div>
       </div>
 
