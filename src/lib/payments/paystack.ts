@@ -118,12 +118,14 @@ export class PaystackProvider implements PaymentProvider {
 
   createCheckout(input: CreateCheckoutInput): Payment {
     const token = generateSecureToken('pay');
-    const reference = `${input.bookingReference}-${Date.now()}`;
+    // Use booking reference as base, add timestamp for uniqueness
+    const reference = `${input.bookingReference}_${Date.now()}`;
 
     return {
       id: generateSecureToken('id'),
       bookingId: input.bookingId,
       bookingReference: input.bookingReference,
+      userId: input.userId ?? null,
       provider: 'paystack',
       providerReference: reference,
       amountMinor: input.amountMinor,

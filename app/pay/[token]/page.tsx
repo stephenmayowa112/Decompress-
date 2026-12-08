@@ -107,6 +107,28 @@ export default function TokenisedPaymentPage({
     setErrorMessage(null);
     setProcessing(true);
     try {
+      // Check if this is a Paystack payment
+      if (payment.provider === 'paystack') {
+        // Initialize Paystack transaction and redirect
+        const response = await fetch('/api/payments/paystack/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guestPayToken: token }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Failed to initialize Paystack payment');
+        }
+
+        const data = await response.json();
+        
+        // Redirect to Paystack checkout
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+
+      // Fall back to mock sandbox for other providers
       const res = await completePaymentCheckout(token, 'card_sandbox');
       setPaidInvoiceId(res.invoice.id);
       if (res.duplicate) setIdempotentNotice(true);
@@ -256,11 +278,14 @@ export default function TokenisedPaymentPage({
                     <CreditCard className="h-5 w-5 text-brand-teal shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <h2 className="text-base font-bold text-brand-navy">
-                        Direct Checkout (Mock / Sandbox Payment Gateway)
+                        {payment.provider === 'paystack' 
+                          ? 'Pay with Paystack' 
+                          : 'Direct Checkout (Mock / Sandbox Payment Gateway)'}
                       </h2>
                       <p className="text-xs text-brand-navy/75 leading-relaxed">
-                        Processes payment via our provider-agnostic adapter with server-side
-                        HMAC-SHA256 webhook signature verification and idempotency protection.
+                        {payment.provider === 'paystack'
+                          ? 'Secure payment processing via Paystack. You will be redirected to complete your payment.'
+                          : 'Processes payment via our provider-agnostic adapter with server-side HMAC-SHA256 webhook signature verification and idempotency protection.'}
                       </p>
                     </div>
                   </div>
@@ -275,7 +300,7 @@ export default function TokenisedPaymentPage({
                   className="w-full sm:w-auto"
                 >
                   {processing
-                    ? 'Verifying Payment Webhook...'
+                    ? (payment.provider === 'paystack' ? 'Redirecting to Paystack...' : 'Verifying Payment Webhook...')
                     : `Pay ${formatCurrencyMinor(payment.amountMinor, payment.currency)} Now`}
                 </BrandButton>
               </div>

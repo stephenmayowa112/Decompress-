@@ -1,43 +1,52 @@
-/**
- * Initialize Paystack Payment
- * API route to create a Paystack checkout session
- */
-
 import { NextRequest, NextResponse } from 'next/server';
+import * as SupabaseData from '@/src/lib/supabase/data';
 import { paystackProvider } from '@/src/lib/payments/paystack';
-import { createClient } from '@/src/lib/supabase/server';
 
+/**
+ * Initialize Paystack payment
+ * POST /api/payments/paystack/initialize
+ */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { paymentId, email } = body;
+    const { guestPayToken } = await request.json();
 
-    if (!paymentId || !email) {
+    if (!guestPayToken) {
       return NextResponse.json(
-        { error: 'Missing required fields: paymentId, email' },
+        { error: 'Missing guestPayToken' },
         { status: 400 }
       );
     }
 
-    // Get the payment record from database
-    const supabase = await createClient();
-    const { data: payment, error: fetchError } = await supabase
-      .from('payments')
-      .select('*')
-      .eq('id', paymentId)
-      .single();
-
-    if (fetchError || !payment) {
+    // Load payment from database
+    const payment = await SupabaseData.getPaymentByToken(guestPayToken);
+    
+    if (!payment) {
       return NextResponse.json(
         { error: 'Payment not found' },
         { status: 404 }
       );
     }
 
-    // Check if already paid
-    if (payment.status === 'succeeded') {
+    if (payment.status !== 'pending') {
       return NextResponse.json(
-        { error: 'Payment already completed' },
+        { error: 'Payment already processed' },
+        { status: 400 }
+      );
+    }
+
+    // Load booking to get guest email
+    const booking = await SupabaseData.getBooking(payment.bookingId);
+    
+    if (!booking) {
+      return NextResponse.json(
+        { error: 'Booking not found' },
+        { status: 404 }
+      );
+    }
+
+    if (booking.status !== 'approved') {
+      return NextResponse.json(
+        { error: `Booking is ${booking.status}, not approved` },
         { status: 400 }
       );
     }
@@ -45,22 +54,27 @@ export async function POST(request: NextRequest) {
     // Initialize Paystack transaction and get checkout URL
     const checkoutUrl = await paystackProvider.getCheckoutUrl({
       payment,
-      email,
+      email: booking.guestEmail,
       metadata: {
-        customer_email: email,
-        booking_id: payment.booking_id,
+        bookingId: booking.id,
+        bookingReference: booking.reference,
+        guestName: booking.guestName,
+        venueName: booking.venueName,
+        guestPayToken: payment.guestPayToken,
       },
     });
 
     return NextResponse.json({
       success: true,
       checkoutUrl,
-      reference: payment.provider_reference,
+      reference: payment.providerReference,
     });
   } catch (error) {
-    console.error('Paystack initialization error:', error);
+    console.error('[Paystack Initialize] Error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to initialize payment' },
+      { 
+        error: error instanceof Error ? error.message : 'Failed to initialize payment'
+      },
       { status: 500 }
     );
   }

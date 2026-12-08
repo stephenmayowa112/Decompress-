@@ -1,49 +1,120 @@
-/**
- * Paystack Payment Callback Handler
- * This route is called when users return from Paystack checkout
- */
-
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPaystackTransaction } from '@/src/lib/payments/paystack';
+import * as SupabaseData from '@/src/lib/supabase/data';
+import { generateInvoiceNumber, generateSecureToken } from '@/src/lib/booking-machine';
+import type { Invoice, BookingStatusHistory } from '@/src/types/domain';
 
+/**
+ * Paystack callback handler
+ * GET /api/payments/paystack/callback?reference=xxx
+ */
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const reference = searchParams.get('reference');
-  const trxref = searchParams.get('trxref'); // Paystack also sends this
 
-  if (!reference && !trxref) {
+  if (!reference) {
     return NextResponse.redirect(
-      new URL('/payment/error?message=Missing+payment+reference', request.url)
+      new URL('/payment-error?reason=missing_reference', request.url)
     );
   }
 
-  const paymentReference = reference || trxref;
-
   try {
-    // Verify the transaction with Paystack
-    const verification = await verifyPaystackTransaction(paymentReference!);
+    // Verify transaction with Paystack
+    const verification = await verifyPaystackTransaction(reference);
 
-    if (verification.status === 'success') {
-      // Payment successful - redirect to success page
+    if (verification.status !== 'success') {
       return NextResponse.redirect(
-        new URL(`/payment/success?reference=${paymentReference}`, request.url)
-      );
-    } else {
-      // Payment failed or pending
-      return NextResponse.redirect(
-        new URL(
-          `/payment/error?message=Payment+${verification.status}&reference=${paymentReference}`,
-          request.url
-        )
+        new URL(`/payment-error?reason=payment_${verification.status}&ref=${reference}`, request.url)
       );
     }
-  } catch (error) {
-    console.error('Paystack callback error:', error);
+
+    // Find payment by provider reference
+    const payments = await SupabaseData.getPayments();
+    const payment = payments.find(p => p.providerReference === reference);
+
+    if (!payment) {
+      return NextResponse.redirect(
+        new URL(`/payment-error?reason=payment_not_found&ref=${reference}`, request.url)
+      );
+    }
+
+    // Check if already processed (idempotency)
+    const booking = await SupabaseData.getBooking(payment.bookingId);
+    
+    if (!booking) {
+      return NextResponse.redirect(
+        new URL(`/payment-error?reason=booking_not_found&ref=${reference}`, request.url)
+      );
+    }
+
+    if (booking.status === 'confirmed' && payment.status === 'succeeded') {
+      // Already processed - redirect to payment page
+      return NextResponse.redirect(
+        new URL(`/pay/${payment.guestPayToken}?status=already_paid`, request.url)
+      );
+    }
+
+    // Update payment status
+    await SupabaseData.updatePayment(payment.id, {
+      status: 'succeeded',
+      updatedAtUtc: new Date().toISOString(),
+    });
+
+    // Update booking status to confirmed
+    await SupabaseData.updateBooking(booking.id, {
+      status: 'confirmed',
+    });
+
+    // Create invoice
+    const nowIso = new Date().toISOString();
+    const invoice: Omit<Invoice, 'id'> = {
+      bookingId: booking.id,
+      bookingReference: booking.reference,
+      invoiceNumber: generateInvoiceNumber(),
+      venueName: booking.venueName,
+      eventDate: booking.date,
+      customerName: booking.guestName,
+      customerEmail: booking.guestEmail,
+      companyName: undefined,
+      lineItems: [
+        {
+          description: `${booking.venueName} — ${booking.occasion} (${booking.guestCount} guests)`,
+          amountMinor: payment.amountMinor,
+        },
+      ],
+      discountOrFeeMinor: 0,
+      amountPaidMinor: payment.amountMinor,
+      currency: payment.currency,
+      status: 'paid',
+      userId: booking.userId || null,
+      issuedAtUtc: nowIso,
+    };
+
+    await SupabaseData.createInvoice(invoice);
+
+    // Create booking history entry
+    const historyEntry: BookingStatusHistory = {
+      id: generateSecureToken('id'),
+      bookingId: booking.id,
+      fromStatus: 'approved',
+      toStatus: 'confirmed',
+      actor: 'payment_webhook:paystack',
+      note: `Payment ${reference} verified via Paystack. Invoice ${invoice.invoiceNumber} issued.`,
+      timestampUtc: nowIso,
+    };
+
+    // Note: BookingStatusHistory isn't in the data layer yet, so we skip saving it to Supabase
+    // When the history table is added to Supabase, uncomment:
+    // await SupabaseData.createBookingHistory(historyEntry);
+
+    // Redirect to payment page with success status
     return NextResponse.redirect(
-      new URL(
-        `/payment/error?message=Verification+failed&reference=${paymentReference}`,
-        request.url
-      )
+      new URL(`/pay/${payment.guestPayToken}?status=success`, request.url)
+    );
+  } catch (error) {
+    console.error('[Paystack Callback] Error:', error);
+    return NextResponse.redirect(
+      new URL(`/payment-error?reason=verification_failed&ref=${reference}`, request.url)
     );
   }
 }

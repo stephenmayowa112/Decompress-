@@ -71,7 +71,7 @@ import {
   EmailTemplateKey,
   EmailTemplatePayload,
 } from '@/src/lib/email-templates';
-import { MockSandboxProvider } from '@/src/lib/payments';
+import { MockSandboxProvider, getPaymentProvider } from '@/src/lib/payments';
 
 const LOCAL_OPS_STORAGE_KEY = 'decompress_v1_ops_store_v1';
 
@@ -1543,7 +1543,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       let createdPayment: Payment | undefined;
       if (toStatus === 'approved' && updated.amountDueMinor) {
-        createdPayment = MockSandboxProvider.createCheckout({
+        const paymentProvider = getPaymentProvider();
+        createdPayment = paymentProvider.createCheckout({
           bookingId: updated.id,
           bookingReference: updated.reference,
           amountMinor: updated.amountDueMinor,
