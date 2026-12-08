@@ -57,7 +57,6 @@ export async function GET(request: NextRequest) {
     // Update payment status
     await SupabaseData.updatePayment(payment.id, {
       status: 'succeeded',
-      updatedAtUtc: new Date().toISOString(),
     });
 
     // Update booking status to confirmed
