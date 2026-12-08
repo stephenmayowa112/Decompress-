@@ -353,6 +353,8 @@ interface DecompressContextValue {
     status: SupportEnquiryStatus
   ) => Promise<void>;
   adminSaveVenue: (venue: Venue) => Promise<void>;
+  adminSaveLocation: (location: Location) => Promise<Location>;
+  adminUploadVenueImage: (file: File) => Promise<string>;
   adminUpdateSiteSettings: (settings: SiteSettings) => Promise<void>;
 }
 
@@ -1002,6 +1004,22 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
+  useEffect(() => {
+    if (!isAdminUser) return;
+    let active = true;
+
+    void SupabaseData.getVenues(true).then((remoteVenues) => {
+      if (active && remoteVenues.length > 0) {
+        setVenues(upgradeLegacyVenueImages(remoteVenues));
+        setVenuesLoaded(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isAdminUser]);
+
   // Derived user-scoped bookings & active wallet
   // SUPABASE AUTH: Changed from currentUser.id to currentUser.id
   const userBookings = currentUser
@@ -1563,8 +1581,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
               ...createdPayment!,
               userId: updated.userId ?? null,
             });
-          } catch {
+            console.log('[adminTransitionBookingStatus] Successfully created payment in Supabase:', createdPayment!.id);
+          } catch (err) {
             // Non-fatal
+            console.error('[adminTransitionBookingStatus] Failed to create payment in Supabase:', err);
           }
         }
 
@@ -1617,8 +1637,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       if (isAdminUser) {
         try {
           await SupabaseData.updateBooking(updated.id, stripUndefined({ ...updated }) as Partial<Booking>);
-        } catch {
+          console.log('[adminTransitionBookingStatus] Successfully updated booking in Supabase:', updated.id);
+        } catch (err) {
           // Local state remains authoritative in sandbox if doc wasn't initially in Supabase
+          console.error('[adminTransitionBookingStatus] Failed to update booking in Supabase:', err);
         }
       }
 
@@ -2311,15 +2333,64 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [isAdminUser]
   );
 
-  // --- Admin Venue & Site Settings (PHASE 3: Supabase - Note: Venue/Settings update functions not yet in data layer) ---
+  // --- Admin Venue & Site Settings ---
   const adminSaveVenue = useCallback(
     async (venue: Venue) => {
+      if (!isAdminUser) throw new Error('Administrator access required to manage venues.');
+      const savedVenue = await SupabaseData.saveVenue(venue);
       setVenues((prev) => {
-        const exists = prev.some((v) => v.id === venue.id);
-        return exists ? prev.map((v) => (v.id === venue.id ? venue : v)) : [venue, ...prev];
+        const index = prev.findIndex(
+          (existing) => existing.id === venue.id || existing.slug === savedVenue.slug
+        );
+        if (index < 0) return [savedVenue, ...prev];
+        return prev.map((existing, i) => (i === index ? savedVenue : existing));
       });
-      // Note: Venue CRUD functions not yet added to Supabase data layer - keeping local only for now
-      // TODO: Add venue update/create helpers in Phase 3 continuation
+    },
+    [isAdminUser]
+  );
+
+  const adminSaveLocation = useCallback(
+    async (location: Location) => {
+      if (!isAdminUser) throw new Error('Administrator access required to manage locations.');
+      const previousLocation = locations.find((existing) => existing.id === location.id);
+      const savedLocation = await SupabaseData.saveLocation(location);
+      setLocations((prev) => {
+        const index = prev.findIndex(
+          (existing) =>
+            existing.id === location.id ||
+            (existing.city === location.city &&
+              existing.area === location.area &&
+              existing.neighbourhood === location.neighbourhood)
+        );
+        if (index < 0) return [...prev, savedLocation];
+        return prev.map((existing, i) => (i === index ? savedLocation : existing));
+      });
+      setVenues((prev) =>
+        prev.map((venue) =>
+          venue.locationId === location.id ||
+          (previousLocation &&
+            venue.city === previousLocation.city &&
+            venue.area === previousLocation.area &&
+            venue.neighbourhood === previousLocation.neighbourhood)
+            ? {
+                ...venue,
+                locationId: savedLocation.id,
+                city: savedLocation.city,
+                area: savedLocation.area,
+                neighbourhood: savedLocation.neighbourhood,
+              }
+            : venue
+        )
+      );
+      return savedLocation;
+    },
+    [isAdminUser, locations]
+  );
+
+  const adminUploadVenueImage = useCallback(
+    async (file: File) => {
+      if (!isAdminUser) throw new Error('Administrator access required to upload venue images.');
+      return SupabaseData.uploadVenueImage(file);
     },
     [isAdminUser]
   );
@@ -2404,6 +2475,8 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         submitSupportEnquiry,
         adminUpdateSupportEnquiryStatus,
         adminSaveVenue,
+        adminSaveLocation,
+        adminUploadVenueImage,
         adminUpdateSiteSettings,
       }}
     >
