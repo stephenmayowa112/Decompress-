@@ -238,10 +238,12 @@ export async function getBookings(userId?: string): Promise<Booking[]> {
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching bookings:', error);
+    console.error('Error fetching bookings:', JSON.stringify(error, null, 2));
+    console.error('Query context - userId:', userId);
     return [];
   }
 
+  console.log(`[getBookings] Fetched ${data?.length || 0} bookings for userId: ${userId || 'ALL (admin)'}`);
   return data as Booking[];
 }
 
@@ -286,7 +288,11 @@ export async function createBooking(booking: Partial<Booking>) {
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    console.error('Error creating booking:', JSON.stringify(error, null, 2));
+    console.error('Booking data attempted:', JSON.stringify(dbBooking, null, 2));
+    throw error;
+  }
   return fromDatabase<Booking>(data);
 }
 
