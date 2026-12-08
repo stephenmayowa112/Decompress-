@@ -43,10 +43,10 @@ export function AdminBookingsTab() {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return true;
     return (
-      b.reference.toLowerCase().includes(q) ||
-      b.guestName.toLowerCase().includes(q) ||
-      b.guestEmail.toLowerCase().includes(q) ||
-      b.venueName.toLowerCase().includes(q)
+      (b.reference || '').toLowerCase().includes(q) ||
+      (b.guestName || '').toLowerCase().includes(q) ||
+      (b.guestEmail || '').toLowerCase().includes(q) ||
+      (b.venueName || '').toLowerCase().includes(q)
     );
   });
 
@@ -180,9 +180,9 @@ export function AdminBookingsTab() {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Users className="h-3.5 w-3.5 text-brand-teal" />
-                    {booking.guestCount} guests ({booking.bookingType.replace('_', ' ')})
+                    {booking.guestCount} guests ({(booking.bookingType || 'table').replace('_', ' ')})
                   </span>
-                  <span>Occasion: {booking.occasion}</span>
+                  <span>Occasion: {booking.occasion || 'Not specified'}</span>
                 </div>
 
                 {booking.specialRequests && (
