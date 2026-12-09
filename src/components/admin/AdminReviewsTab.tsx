@@ -36,7 +36,7 @@ export function AdminReviewsTab() {
 
   const handleModerate = async (
     reviewId: string,
-    status: 'approved' | 'rejected',
+    status: 'pending' | 'approved' | 'rejected',
     isFeatured?: boolean
   ) => {
     setNotice(null);

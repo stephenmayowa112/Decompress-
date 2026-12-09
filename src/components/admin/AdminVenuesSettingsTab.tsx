@@ -151,6 +151,18 @@ export function AdminVenuesSettingsTab() {
             <span>Enable Decompress Wallet Feature Flag</span>
           </label>
 
+          <label className="inline-flex items-center gap-2 text-sm text-brand-navy cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settingsForm.autoApproveVerifiedReviews}
+              onChange={(e) =>
+                setSettingsForm((prev) => ({ ...prev, autoApproveVerifiedReviews: e.target.checked }))
+              }
+              className="h-4 w-4 accent-brand-teal"
+            />
+            <span>Auto-approve reviews from verified bookings (admins can still remove any review)</span>
+          </label>
+
           <div>
             <button
               type="submit"

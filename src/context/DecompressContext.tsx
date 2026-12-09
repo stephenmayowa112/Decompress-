@@ -2228,6 +2228,10 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       }
 
       const nowIso = new Date().toISOString();
+      
+      // Auto-approve if setting is enabled, otherwise default to pending
+      const moderationStatus = siteSettings.autoApproveVerifiedReviews ? 'approved' : 'pending';
+      
       const review: Review = {
         id: generateSecureToken('id'),
         bookingId: targetBooking.id,
@@ -2240,6 +2244,9 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         experienceFeedback: input.experienceFeedback?.trim().slice(0, 1500) || undefined,
         isVerified: true,
         isHidden: false,
+        moderationStatus,
+        isFeatured: false,
+        helpfulCount: 0,
         createdAtUtc: nowIso,
       };
 
@@ -2265,7 +2272,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
 
       return review;
     },
-    [bookings, reviews, currentUser, userProfile, recalcVenueRating]
+    [bookings, reviews, currentUser, userProfile, recalcVenueRating, siteSettings]
   );
 
   const adminToggleReviewHidden = useCallback(

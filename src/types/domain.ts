@@ -392,4 +392,5 @@ export interface SiteSettings {
   defaultCurrency: string; // default 'NGN'
   defaultTimezone: string; // default 'Africa/Lagos'
   internalResponseTargetMinutes?: number; // never shown in public UI
+  autoApproveVerifiedReviews: boolean; // Auto-approve reviews from verified bookings (default true)
 }

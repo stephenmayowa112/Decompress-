@@ -29,6 +29,7 @@ export const SEED_SITE_SETTINGS: SiteSettings = {
   defaultCurrency: 'NGN',
   defaultTimezone: 'Africa/Lagos',
   internalResponseTargetMinutes: 30,
+  autoApproveVerifiedReviews: true, // Auto-approve reviews from verified bookings by default
 };
 
 export const SEED_CATEGORIES: Category[] = [
