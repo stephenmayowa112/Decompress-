@@ -48,19 +48,6 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
 
   const venue = venues.find((v) => v.slug === venueSlug);
 
-  // Show loading state while venues are being fetched from Supabase
-  if (!venuesLoaded) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-1/2 mx-auto mb-4"></div>
-          <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto"></div>
-        </div>
-        <p className="text-sm text-brand-navy/75">Loading venue information...</p>
-      </div>
-    );
-  }
-
   const [date, setDate] = useState(prefillDate);
   const [preferredTime, setPreferredTime] = useState('19:30');
   const [guestCount, setGuestCount] = useState(4);
@@ -82,6 +69,19 @@ function BookingFormContent({ venueSlug }: { venueSlug: string }) {
     booking: Booking;
     eventRequest?: EventPlanningRequest;
   } | null>(null);
+
+  // Show loading state while venues are being fetched from Supabase
+  if (!venuesLoaded) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/2 mx-auto mb-4"></div>
+          <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto"></div>
+        </div>
+        <p className="text-sm text-brand-navy/75">Loading venue information...</p>
+      </div>
+    );
+  }
 
   if (!venue) {
     return (

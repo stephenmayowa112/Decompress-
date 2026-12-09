@@ -130,6 +130,8 @@ export default function TokenisedPaymentPage({
 
       // Fall back to mock sandbox for other providers
       const res = await completePaymentCheckout(token, 'card_sandbox');
+      setPayment(res.payment);
+      setBooking(res.booking);
       setPaidInvoiceId(res.invoice.id);
       if (res.duplicate) setIdempotentNotice(true);
     } catch (err) {
@@ -146,6 +148,8 @@ export default function TokenisedPaymentPage({
     setProcessing(true);
     try {
       const res = await payBookingWithWallet(booking.id);
+      setPayment((current) => (current ? { ...current, status: 'succeeded', method: 'wallet' } : current));
+      setBooking(res.booking);
       setPaidInvoiceId(res.invoice.id);
     } catch (err) {
       setErrorMessage(

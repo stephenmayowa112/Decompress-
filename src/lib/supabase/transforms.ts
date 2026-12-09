@@ -83,6 +83,7 @@ const keyMappings = {
     // Timestamp fields - TypeScript uses 'createdAtUtc', 'updatedAtUtc', database uses 'created_at', 'updated_at'
     createdAtUtc: 'created_at',
     updatedAtUtc: 'updated_at',
+    issuedAtUtc: 'issued_at',
     
     // Event date field
     date: 'event_date',
@@ -94,6 +95,7 @@ const keyMappings = {
   dbToTs: {
     created_at: 'createdAtUtc',
     updated_at: 'updatedAtUtc',
+    issued_at: 'issuedAtUtc',
     event_date: 'date',
     
     // Add reverse mappings

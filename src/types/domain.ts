@@ -338,7 +338,18 @@ export interface Review {
   experienceFeedback?: string;
   /** All reviews come strictly from a completed booking and are labelled Verified */
   isVerified: true;
+  /** @deprecated Use moderationStatus instead */
   isHidden: boolean;
+  /** Moderation status: pending (default), approved (visible), or rejected (hidden) */
+  moderationStatus: 'pending' | 'approved' | 'rejected';
+  /** Featured reviews shown prominently on venue pages */
+  isFeatured: boolean;
+  /** Count of "helpful" votes from users */
+  helpfulCount: number;
+  /** Admin who moderated this review */
+  moderatedBy?: string;
+  /** When the review was moderated */
+  moderatedAt?: string;
   createdAtUtc: string;
 }
 

@@ -345,6 +345,11 @@ interface DecompressContextValue {
   // Reviews, FAQ CMS, Support, Admin Venue & SiteSettings
   submitVerifiedReview: (input: SubmitReviewInput) => Promise<Review>;
   adminToggleReviewHidden: (reviewId: string) => Promise<void>;
+  adminModerateReview: (
+    reviewId: string,
+    moderationStatus: 'pending' | 'approved' | 'rejected',
+    isFeatured?: boolean
+  ) => Promise<void>;
   adminSaveFaqItem: (item: FAQItem) => Promise<void>;
   adminToggleFaqPublished: (itemId: string) => Promise<void>;
   submitSupportEnquiry: (input: SubmitSupportEnquiryInput) => Promise<SupportEnquiry>;
@@ -1655,25 +1660,14 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       guestPayToken: string,
       method: 'guest_checkout_link' | 'wallet' | 'card_sandbox'
     ) => {
-      // Try to find payment in context first
-      let payment = payments.find((p) => p.guestPayToken === guestPayToken);
-      
-      // If not in context, load from Supabase (for cross-session access)
-      if (!payment) {
-        const dbPayment = await SupabaseData.getPaymentByToken(guestPayToken);
-        if (!dbPayment) throw new Error('Payment link is invalid or has expired.');
-        payment = dbPayment;
-      }
-      
-      // Try to find booking in context first
-      let booking = bookings.find((b) => b.id === payment.bookingId);
-      
-      // If not in context, load from Supabase
-      if (!booking) {
-        const dbBooking = await SupabaseData.getBooking(payment.bookingId);
-        if (!dbBooking) throw new Error('Associated booking could not be found.');
-        booking = dbBooking;
-      }
+      // Prefer persisted records so database-generated UUIDs are used for writes.
+      const persistedPayment = await SupabaseData.getPaymentByToken(guestPayToken);
+      let payment = persistedPayment ?? payments.find((p) => p.guestPayToken === guestPayToken);
+      if (!payment) throw new Error('Payment link is invalid or has expired.');
+
+      const persistedBooking = await SupabaseData.getBooking(payment.bookingId);
+      let booking = persistedBooking ?? bookings.find((b) => b.id === payment.bookingId);
+      if (!booking) throw new Error('Associated booking could not be found.');
 
       // Idempotency short-circuit if already confirmed & paid
       const existingInvoice = invoices.find((inv) => inv.bookingId === booking.id);
@@ -1767,11 +1761,44 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         updatedAtUtc: nowIso,
       };
 
+      let persistedInvoice = invoice;
+      if (userProfile?.emailVerified) {
+        try {
+          await SupabaseData.updateBooking(
+            confirmedBooking.id,
+            stripUndefined({ ...confirmedBooking }) as Partial<Booking>
+          );
+          await SupabaseData.updatePayment(
+            paidPayment.id,
+            stripUndefined({
+              ...paidPayment,
+              userId: confirmedBooking.userId ?? null,
+            }) as Partial<Payment>
+          );
+          const { id, ...invoiceData } = invoice;
+          const createdInvoice = await SupabaseData.createInvoice(
+            stripUndefined({
+              ...invoiceData,
+              userId: confirmedBooking.userId ?? null,
+            })
+          );
+          if (!createdInvoice) {
+            throw new Error('Invoice persistence returned no record.');
+          }
+          persistedInvoice = createdInvoice;
+        } catch (error) {
+          console.error('[completePaymentCheckout] Failed to persist payment confirmation:', error);
+          throw new Error(
+            'Payment was verified, but confirmation could not be saved. Please contact support.'
+          );
+        }
+      }
+
       setPayments((prev) => prev.map((p) => (p.id === paidPayment.id ? paidPayment : p)));
       setBookings((prev) =>
         prev.map((b) => (b.id === confirmedBooking.id ? confirmedBooking : b))
       );
-      setInvoices((prev) => [invoice, ...prev]);
+      setInvoices((prev) => [persistedInvoice, ...prev]);
       setBookingHistory((prev) => [historyEntry, ...prev]);
       setSettlements((prev) =>
         prev.some((s) => s.bookingId === booking.id) ? prev : [initialSettlement, ...prev]
@@ -1784,23 +1811,17 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         venueName: confirmedBooking.venueName,
         eventDate: confirmedBooking.date,
         preferredTime: confirmedBooking.preferredTime,
-        invoiceNumber: invoice.invoiceNumber,
-        amountMinor: invoice.amountPaidMinor,
-        currency: invoice.currency,
+        invoiceNumber: persistedInvoice.invoiceNumber,
+        amountMinor: persistedInvoice.amountPaidMinor,
+        currency: persistedInvoice.currency,
       });
 
-      if (userProfile?.emailVerified) {
-        try {
-          await SupabaseData.updateBooking(confirmedBooking.id, stripUndefined({ ...confirmedBooking }) as Partial<Booking>);
-          await SupabaseData.updatePayment(paidPayment.id, stripUndefined({ ...paidPayment, userId: confirmedBooking.userId ?? null }) as Partial<Payment>);
-          const { id, ...invoiceData } = invoice;
-          await SupabaseData.createInvoice(stripUndefined({ ...invoiceData, userId: confirmedBooking.userId ?? null }));
-        } catch {
-          // Non-fatal in guest/sandbox mode
-        }
-      }
-
-      return { booking: confirmedBooking, payment: paidPayment, invoice, duplicate: false };
+      return {
+        booking: confirmedBooking,
+        payment: paidPayment,
+        invoice: persistedInvoice,
+        duplicate: false,
+      };
     },
     [payments, bookings, invoices, currentUser, userProfile, isAdminUser, recordEmail]
   );
@@ -2262,6 +2283,23 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     [reviews, isAdminUser, recalcVenueRating]
   );
 
+  const adminModerateReview = useCallback(
+    async (
+      reviewId: string,
+      moderationStatus: 'pending' | 'approved' | 'rejected',
+      isFeatured?: boolean
+    ) => {
+      const updatedReviews = await data.adminModerateReview(reviewId, moderationStatus, isFeatured);
+      if (updatedReviews && updatedReviews.length > 0) {
+        const updated = updatedReviews[0];
+        const nextReviews = reviews.map((r) => (r.id === reviewId ? updated : r));
+        setReviews(nextReviews);
+        recalcVenueRating(updated.venueId, nextReviews);
+      }
+    },
+    [reviews, recalcVenueRating]
+  );
+
   // --- Live FAQ CMS (PHASE 3: Supabase - Note: FAQ update functions not yet in data layer) ---
   const adminSaveFaqItem = useCallback(
     async (item: FAQItem) => {
@@ -2470,6 +2508,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         payBookingWithWallet,
         submitVerifiedReview,
         adminToggleReviewHidden,
+        adminModerateReview,
         adminSaveFaqItem,
         adminToggleFaqPublished,
         submitSupportEnquiry,

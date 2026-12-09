@@ -15,11 +15,12 @@ import { useDecompress } from '@/src/context/DecompressContext';
 import { AdminBookingsTab } from '@/src/components/admin/AdminBookingsTab';
 import { AdminFinanceTab } from '@/src/components/admin/AdminFinanceTab';
 import { AdminEventsTab } from '@/src/components/admin/AdminEventsTab';
+import { AdminReviewsTab } from '@/src/components/admin/AdminReviewsTab';
 import { AdminCmsTab } from '@/src/components/admin/AdminCmsTab';
 import { AdminVenuesSettingsTab } from '@/src/components/admin/AdminVenuesSettingsTab';
 import { formatUtcTimestamp } from '@/src/lib/format';
 
-type AdminTab = 'bookings' | 'finance' | 'events' | 'cms' | 'settings' | 'emails';
+type AdminTab = 'bookings' | 'finance' | 'events' | 'reviews' | 'cms' | 'settings' | 'emails';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -40,6 +41,7 @@ export default function AdminDashboardPage() {
   const pendingBookingsCount = bookings.filter((b) => b.status === 'pending').length;
   const approvedAwaitingPayCount = bookings.filter((b) => b.status === 'approved').length;
   const newEventsCount = eventPlanningRequests.filter((r) => r.status === 'new').length;
+  const pendingReviewsCount = reviews.filter((r) => r.moderationStatus === 'pending').length;
   const visibleReviewsCount = reviews.filter((r) => !r.isHidden).length;
   const openSupportCount = supportEnquiries.filter((e) => e.status === 'open').length;
 
@@ -58,6 +60,11 @@ export default function AdminDashboardPage() {
       id: 'events',
       label: `Event Requests (${eventPlanningRequests.length})`,
       icon: <ClipboardList className="h-4 w-4" />,
+    },
+    {
+      id: 'reviews',
+      label: `Reviews (${reviews.length})`,
+      icon: <MessageSquare className="h-4 w-4" />,
     },
     {
       id: 'cms',
@@ -159,13 +166,11 @@ export default function AdminDashboardPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('cms')}
+          onClick={() => setActiveTab('reviews')}
           className="text-left rounded-2xl bg-white p-3.5 sm:p-4 border border-brand-navy/15 hover:border-brand-teal transition-colors cursor-pointer"
         >
-          <span className="block text-xs text-brand-navy/65">Verified Reviews</span>
-          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">
-            {visibleReviewsCount}
-          </span>
+          <span className="block text-xs text-brand-navy/65">Pending Reviews</span>
+          <span className="text-xl sm:text-2xl font-bold text-brand-navy tabular-nums">{pendingReviewsCount}</span>
         </button>
         <button
           type="button"
@@ -212,6 +217,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'bookings' && <AdminBookingsTab />}
         {activeTab === 'finance' && <AdminFinanceTab />}
         {activeTab === 'events' && <AdminEventsTab />}
+        {activeTab === 'reviews' && <AdminReviewsTab />}
         {activeTab === 'cms' && <AdminCmsTab />}
         {activeTab === 'settings' && <AdminVenuesSettingsTab />}
         {activeTab === 'emails' && (

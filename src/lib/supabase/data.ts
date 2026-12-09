@@ -572,6 +572,26 @@ export async function createReview(review: Partial<Review>) {
   return fromDatabase<Review>(data);
 }
 
+/**
+ * Admin: Moderate a review (approve/reject/pending) and optionally feature it
+ */
+export async function adminModerateReview(
+  reviewId: string,
+  moderationStatus: 'pending' | 'approved' | 'rejected',
+  isFeatured?: boolean
+) {
+  const supabase = createClient();
+  
+  const { data, error } = await supabase.rpc('admin_moderate_review', {
+    p_review_id: reviewId,
+    p_moderation_status: moderationStatus,
+    p_is_featured: isFeatured ?? null,
+  });
+
+  if (error) throw error;
+  return fromDatabaseArray<Review>(data);
+}
+
 // ============================================================================
 // SUPPORT ENQUIRIES
 // ============================================================================
