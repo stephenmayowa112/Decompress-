@@ -2296,7 +2296,11 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       moderationStatus: 'pending' | 'approved' | 'rejected',
       isFeatured?: boolean
     ) => {
-      const updatedReviews = await data.adminModerateReview(reviewId, moderationStatus, isFeatured);
+      const updatedReviews = await SupabaseData.adminModerateReview(
+        reviewId,
+        moderationStatus,
+        isFeatured
+      );
       if (updatedReviews && updatedReviews.length > 0) {
         const updated = updatedReviews[0];
         const nextReviews = reviews.map((r) => (r.id === reviewId ? updated : r));
