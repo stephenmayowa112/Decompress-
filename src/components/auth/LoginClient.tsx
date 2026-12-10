@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -14,7 +14,7 @@ export function LoginClient() {
   const searchParams = useSearchParams();
   const nextPath = getSafeRedirectPath(searchParams.get('next'), '/account');
 
-  const { currentUser, signInWithEmail, signInWithGoogle, sendPasswordReset } = useDecompress();
+  const { currentUser, isAdminUser, signInWithEmail, signInWithGoogle, sendPasswordReset } = useDecompress();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +24,16 @@ export function LoginClient() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [showResetForm, setShowResetForm] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
+  const [justSignedIn, setJustSignedIn] = useState(false);
+
+  // Redirect admin users to /admin after sign-in
+  useEffect(() => {
+    if (currentUser && justSignedIn) {
+      setJustSignedIn(false);
+      const redirectPath = isAdminUser ? '/admin' : nextPath;
+      router.push(redirectPath);
+    }
+  }, [currentUser, isAdminUser, justSignedIn, nextPath, router]);
 
   if (currentUser) {
     return (
@@ -65,7 +75,7 @@ export function LoginClient() {
     setSubmitting(true);
     try {
       await signInWithEmail(email, password);
-      router.push(nextPath);
+      setJustSignedIn(true); // Trigger useEffect to handle redirect
     } catch (err) {
       setErrorMsg(mapAuthErrorMessage(err));
     } finally {
@@ -79,7 +89,7 @@ export function LoginClient() {
     setGoogleSubmitting(true);
     try {
       await signInWithGoogle();
-      router.push(nextPath);
+      // Google auth redirects to /auth/callback which handles admin check
     } catch (err) {
       setErrorMsg(mapAuthErrorMessage(err));
     } finally {
