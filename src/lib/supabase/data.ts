@@ -333,38 +333,16 @@ export async function updateBooking(
 }
 
 /**
- * Link guest bookings to user account (by email)
+ * Link unclaimed bookings matching the authenticated user's verified email
  */
-export async function linkGuestBookingsByEmail(email: string, userId: string): Promise<number> {
+export async function linkGuestBookingsToCurrentUser(): Promise<number> {
   const supabase = createClient();
-  
-  // Find unlinked bookings with matching guest email
-  // Use .is('user_id', null) for NULL values instead of empty string
-  const { data: unlinkedBookings, error: fetchError } = await supabase
-    .from('bookings')
-    .select('id')
-    .is('user_id', null)
-    .eq('guest_email', email);
-
-  if (fetchError) {
-    console.error('Error finding guest bookings:', JSON.stringify(fetchError, null, 2));
-    return 0;
+  const { data, error } = await supabase.rpc('link_guest_bookings_to_current_user');
+  if (error) {
+    console.error('Error linking guest bookings:', JSON.stringify(error, null, 2));
+    throw error;
   }
-
-  if (!unlinkedBookings || unlinkedBookings.length === 0) return 0;
-
-  // Update all matching bookings
-  const { error: updateError } = await supabase
-    .from('bookings')
-    .update({ user_id: userId })
-    .in('id', unlinkedBookings.map((b) => b.id));
-
-  if (updateError) {
-    console.error('Error linking guest bookings:', JSON.stringify(updateError, null, 2));
-    return 0;
-  }
-
-  return unlinkedBookings.length;
+  return data ?? 0;
 }
 
 // ============================================================================

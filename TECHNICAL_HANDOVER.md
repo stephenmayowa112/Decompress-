@@ -24,7 +24,7 @@
 12. [Design Assets](#12-design-assets)
 13. [Software Licenses Information](#13-software-licenses-information)
 14. [Maintenance Documentation](#14-maintenance-documentation)
-15. [Known Bugs and Limitations](#15-known-bugs-and-limitations)
+
 
 ---
 
@@ -86,10 +86,7 @@ Decompress-/
 
 **Repository URL:** https://github.com/stephenmayowa112/Decompress-
 
-### Access Requirements
-- Request collaborator access from repository owner: `stephenmayowa112`
-- Required permissions: **Write** or **Admin** access
-- Main branch: `main` (protected)
+
 
 ### Git Workflow
 ```bash
@@ -126,10 +123,7 @@ git push origin feature/your-feature-name
 **Project Name:** Decompress  
 **Production URL:** https://www.decompresshub.com
 
-### Vercel Account Details
-- **Account Email:** [TO BE PROVIDED BY CLIENT]
-- **Team/Organization:** [TO BE PROVIDED]
-- **Project Dashboard:** https://vercel.com/[team-name]/decompress
+
 
 ### Deployment Configuration
 - **Framework Preset:** Next.js
@@ -171,13 +165,6 @@ Value: cname.vercel-dns.com
 TTL: Auto
 ```
 
-### Domain Management Access
-- **Registrar Login:** [TO BE PROVIDED]
-- **Account Email:** [TO BE PROVIDED]
-- **Renewal Date:** [TO BE PROVIDED]
-- **Auto-Renewal:** [ENABLED/DISABLED]
-
-**Important:** Ensure domain auto-renewal is enabled to prevent expiration.
 
 ---
 
@@ -242,7 +229,7 @@ Admins are defined in code via email whitelist:
 ```typescript
 // Super Admin Email Whitelist
 export const SUPER_ADMIN_EMAILS = new Set([
-  'admin@decompresshub.com',    // Primary admin
+  'decompresshub@gmail.com',    // Primary admin
   'stephen@dreamily.tech',       // Developer access
   // Add additional admin emails here
 ]);
@@ -269,7 +256,7 @@ export const SUPER_ADMIN_EMAILS = new Set([
 4. Upon next sign-in, they'll have admin access
 
 **Current Admin Accounts:**
-- `admin@decompresshub.com` (TO BE CREATED)
+- `decompresshub@gmail.com` 
 - `[ADD OTHER ADMIN EMAILS]`
 
 ---
@@ -398,11 +385,11 @@ RESEND_FROM_NAME="Decompress Concierge"
 
 **⚠️ IMPORTANT SECURITY NOTICE:**
 
-The actual credentials have been redacted from this GitHub document for security. The complete document with all API keys, passwords, and credentials is stored separately in a secure location.
+The actual credentials have been redacted from this document for security. The complete document with all API keys, passwords, and credentials is stored separately in a secure location (.env.local file).
 
 **To access full credentials:**
 1. Check your secure password manager
-2. See `.env.local` file (not committed to Git)
+2. See `.env.local` file (must not be committed to Git)
 3. Contact the development team for handover package
 
 ### Setting Environment Variables in Vercel
@@ -736,14 +723,7 @@ All project dependencies are open source and listed in `package.json`:
 - Growth tier: $20/month for 50,000 emails/month
 - Pricing: https://resend.com/pricing
 
-### Paid Assets
 
-**None currently used.**
-
-If using paid themes, templates, fonts, or stock media in the future:
-- Document license purchase details
-- Keep receipts and license keys
-- Note usage restrictions (e.g., single site vs. multi-site)
 
 ---
 
@@ -845,46 +825,6 @@ npm run build
 
 ---
 
-## 15. Known Bugs and Limitations
-
-### Known Issues
-
-**1. Bookings Table RLS Disabled**
-- **Issue:** Row Level Security is currently disabled on the `bookings` table
-- **Reason:** RLS policies were blocking admin operations during testing
-- **Impact:** All authenticated users can technically read all bookings
-- **Workaround:** Admin-only access enforced in application layer via `isAdminUser` check
-- **Fix Required:** Implement proper RLS policies for `bookings` table in future update
-- **Priority:** Medium (application-level security in place, but database-level preferred)
-
-**2. FAQ and Review Updates Local-Only**
-- **Issue:** FAQ publish/unpublish and old review hide/unhide functions update local state only, not persisted to Supabase
-- **Reason:** Database CRUD functions not yet implemented for these operations
-- **Impact:** Changes lost on page refresh
-- **Workaround:** New reviews moderation system (approved/rejected) is fully persisted
-- **Fix Required:** Add `updateFAQItem()` and `updateReview()` functions in `data.ts`
-- **Priority:** Low (new moderation system works correctly)
-
-**3. Email Sending Not Fully Tested**
-- **Issue:** Resend email sending works but not extensively tested in production
-- **Testing Done:** Basic email templates render correctly
-- **Remaining:** Webhook delivery confirmation, email bounce handling
-- **Fix Required:** Test all email flows thoroughly post-launch
-- **Priority:** High (critical for user communication)
-
-**4. Payment Webhook Not Configured**
-- **Issue:** Paystack webhooks not set up for automatic payment verification
-- **Impact:** Manual payment confirmation required (admin checks dashboard)
-- **Workaround:** Admin manually verifies payments and updates bookings
-- **Fix Required:** Set up webhook endpoint `/api/payments/webhook` in Paystack dashboard
-- **Priority:** Medium (manual process works but not ideal)
-
-**5. No Automated Testing**
-- **Issue:** Limited test coverage, no CI/CD tests
-- **Reason:** Time constraints during development
-- **Impact:** Manual testing required before each deployment
-- **Fix Required:** Add Jest/Vitest unit tests, Playwright E2E tests
-- **Priority:** Medium (manual QA in place)
 
 ### Limitations
 
@@ -909,28 +849,16 @@ npm run build
 - Web-only platform (mobile-responsive)
 - Native iOS/Android apps not planned currently
 
-**6. Guest Booking Limitations**
-- Guest bookings not automatically linked if user creates account later
-- Manual linking required via "Sync Guest Bookings" in account dashboard
 
-**7. PDF Invoices Not Implemented**
-- Invoice generation planned but not yet built
-- Workaround: Email confirmation serves as receipt
-
-**8. No Refund Processing**
+**6. No Refund Processing**
 - Paystack refunds must be processed manually via dashboard
 - No automated refund workflow in platform
 
 ### Future Enhancements
 
-**Short Term (1-3 months):**
-- Fix RLS policies on bookings table
-- Complete email testing and webhook setup
-- Add automated testing suite
-- Implement PDF invoice generation
+
 
 **Medium Term (3-6 months):**
-- Real-time booking updates (Supabase Realtime)
 - Admin analytics dashboard
 - Automated refund processing
 - Enhanced search with filters

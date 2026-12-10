@@ -102,13 +102,17 @@ export default function TokenisedPaymentPage({
     siteSettings.walletEnabled &&
     Boolean(currentUser?.email_confirmed_at) &&
     Boolean(wallet && wallet.balanceMinor >= payment.amountMinor);
+  
+  // Determine active payment provider from environment (overrides stored provider field)
+  const activeProvider = process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'mock_sandbox';
+  const isPaystackMode = activeProvider === 'paystack';
 
   const handleGatewayCheckout = async () => {
     setErrorMessage(null);
     setProcessing(true);
     try {
-      // Check if this is a Paystack payment
-      if (payment.provider === 'paystack') {
+      // Check if this is a Paystack payment based on environment (not stored provider)
+      if (isPaystackMode) {
         // Initialize Paystack transaction and redirect
         const response = await fetch('/api/payments/paystack/initialize', {
           method: 'POST',
@@ -282,12 +286,12 @@ export default function TokenisedPaymentPage({
                     <CreditCard className="h-5 w-5 text-brand-teal shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <h2 className="text-base font-bold text-brand-navy">
-                        {payment.provider === 'paystack' 
+                        {isPaystackMode 
                           ? 'Pay with Paystack' 
                           : 'Direct Checkout (Mock / Sandbox Payment Gateway)'}
                       </h2>
                       <p className="text-xs text-brand-navy/75 leading-relaxed">
-                        {payment.provider === 'paystack'
+                        {isPaystackMode
                           ? 'Secure payment processing via Paystack. You will be redirected to complete your payment.'
                           : 'Processes payment via our provider-agnostic adapter with server-side HMAC-SHA256 webhook signature verification and idempotency protection.'}
                       </p>
@@ -304,7 +308,7 @@ export default function TokenisedPaymentPage({
                   className="w-full sm:w-auto"
                 >
                   {processing
-                    ? (payment.provider === 'paystack' ? 'Redirecting to Paystack...' : 'Verifying Payment Webhook...')
+                    ? (isPaystackMode ? 'Redirecting to Paystack...' : 'Verifying Payment Webhook...')
                     : `Pay ${formatCurrencyMinor(payment.amountMinor, payment.currency)} Now`}
                 </BrandButton>
               </div>

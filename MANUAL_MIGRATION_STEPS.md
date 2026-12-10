@@ -231,6 +231,10 @@ ORDER BY tablename;
 
 All tables should show `rowsecurity = true`.
 
+### Enable automatic guest-booking linking
+
+Apply `supabase/migrations/20261210000000_link_guest_bookings_to_current_user.sql` in the Supabase SQL Editor. This creates a restricted function that links only unclaimed bookings whose guest email matches the signed-in user's verified email. Afterward, linking runs automatically when the user signs in; the Account dashboard action remains available as a retry.
+
 ## Step 3: Verify Tables Were Created
 
 ```sql

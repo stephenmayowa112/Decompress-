@@ -34,7 +34,10 @@ export default function AccountBookingsDashboardPage() {
   } = useDecompress();
 
   const [checkingGuestBookings, setCheckingGuestBookings] = useState(false);
-  const [linkStatusMessage, setLinkStatusMessage] = useState<string | null>(null);
+  const [linkStatusMessage, setLinkStatusMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const handleCheckGuestBookings = async () => {
     setCheckingGuestBookings(true);
@@ -42,12 +45,21 @@ export default function AccountBookingsDashboardPage() {
     try {
       const count = await syncAndLinkGuestBookings();
       if (count > 0) {
-        setLinkStatusMessage(
-          `Found and attached ${count} earlier guest ${count === 1 ? 'booking' : 'bookings'} to your account.`
-        );
+        setLinkStatusMessage({
+          type: 'success',
+          text: `Found and attached ${count} earlier guest ${count === 1 ? 'booking' : 'bookings'} to your account.`,
+        });
       } else {
-        setLinkStatusMessage('No additional unlinked guest bookings found for your verified email.');
+        setLinkStatusMessage({
+          type: 'success',
+          text: 'No additional unlinked guest bookings found for your verified email.',
+        });
       }
+    } catch (error) {
+      setLinkStatusMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not check for guest bookings.',
+      });
     } finally {
       setCheckingGuestBookings(false);
     }
@@ -59,7 +71,7 @@ export default function AccountBookingsDashboardPage() {
       subtitle="Track your venue booking requests, complete payment on approved bookings, download PDF invoices, and leave Verified reviews."
     >
       {/* Verified-Email Guest Booking Sync Action */}
-      {currentUser?.email_confirmed_at && (
+      {(currentUser?.email_confirmed_at || currentUser?.confirmed_at) && (
         <div className="rounded-2xl bg-surface-teal/70 p-4 sm:p-5 border border-brand-teal/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <p className="text-sm font-bold text-brand-navy">
@@ -67,10 +79,17 @@ export default function AccountBookingsDashboardPage() {
             </p>
             <p className="text-xs text-brand-navy/75">
               Earlier guest bookings made with <strong>{currentUser.email}</strong> attach
-              automatically when you sign in.
+              automatically after you verify your email and sign in. Use the retry button if one
+              is missing.
             </p>
             {linkStatusMessage && (
-              <p className="text-xs font-semibold text-brand-teal-text pt-1">{linkStatusMessage}</p>
+              <p
+                className={`text-xs font-semibold pt-1 ${
+                  linkStatusMessage.type === 'error' ? 'text-red-700' : 'text-brand-teal-text'
+                }`}
+              >
+                {linkStatusMessage.text}
+              </p>
             )}
           </div>
           <button

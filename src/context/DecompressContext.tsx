@@ -718,23 +718,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       // Link earlier guest bookings strictly on verified email match (PHASE 3: Supabase)
       let newlyLinked = 0;
       if (normalizedEmail) {
-        // 1. Link matching local guest bookings immediately
-        setBookings((prev) =>
-          prev.map((bk) => {
-            if ((!bk.userId || bk.userId === '') && bk.guestEmail.toLowerCase() === normalizedEmail) {
-              newlyLinked++;
-              return { ...bk, userId: user.id };
-            }
-            return bk;
-          })
-        );
-
-        // 2. Link matching Supabase guest bookings
         try {
-          const linked = await SupabaseData.linkGuestBookingsByEmail(normalizedEmail, user.id);
-          newlyLinked += linked;
-        } catch {
-          // Non-fatal
+          newlyLinked = await SupabaseData.linkGuestBookingsToCurrentUser();
+          setBookings((prev) =>
+            prev.map((booking) =>
+              (!booking.userId || booking.userId === '') &&
+              booking.guestEmail.trim().toLowerCase() === normalizedEmail
+                ? { ...booking, userId: user.id }
+                : booking
+            )
+          );
+        } catch (error) {
+          console.error('Failed to automatically link guest bookings:', error);
         }
       }
       setLinkedGuestBookingsCount(newlyLinked);
@@ -1341,28 +1336,16 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
     if (!emailVerified || !user.email) return 0;
 
     const normalizedEmail = user.email.trim().toLowerCase();
-    let newlyLinked = 0;
-
+    const newlyLinked = await SupabaseData.linkGuestBookingsToCurrentUser();
     setBookings((prev) =>
-      prev.map((bk) => {
-        if ((!bk.userId || bk.userId === '') && bk.guestEmail.toLowerCase() === normalizedEmail) {
-          newlyLinked++;
-          return { ...bk, userId: user.id };
-        }
-        return bk;
-      })
+      prev.map((booking) =>
+        (!booking.userId || booking.userId === '') &&
+        booking.guestEmail.trim().toLowerCase() === normalizedEmail
+          ? { ...booking, userId: user.id }
+          : booking
+      )
     );
-
-    try {
-      const linked = await SupabaseData.linkGuestBookingsByEmail(normalizedEmail, user.id);
-      newlyLinked += linked;
-    } catch {
-      // Non-fatal
-    }
-
-    if (newlyLinked > 0) {
-      setLinkedGuestBookingsCount((prev) => prev + newlyLinked);
-    }
+    setLinkedGuestBookingsCount(newlyLinked);
     return newlyLinked;
   }, []);
 
