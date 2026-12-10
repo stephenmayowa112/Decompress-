@@ -1392,7 +1392,7 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       const reference = generateBookingReference();
       const verifiedUid = userProfile?.emailVerified && currentUser ? currentUser.id : null;
 
-      const booking: Booking = {
+      let booking: Booking = {
         id: bookingId,
         reference,
         status: 'pending',
@@ -1434,7 +1434,18 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
       // ALWAYS send to Supabase (both guest and authenticated bookings)
       try {
         console.log('[submitBookingRequest] Attempting to create booking in Supabase:', booking);
-        await SupabaseData.createBooking(booking);
+        const persistedBooking = await SupabaseData.createBooking(booking);
+        booking = persistedBooking;
+        setBookings((prev) =>
+          prev.map((existing) => (existing.id === bookingId ? persistedBooking : existing))
+        );
+        setBookingHistory((prev) =>
+          prev.map((entry) =>
+            entry.bookingId === bookingId
+              ? { ...entry, bookingId: persistedBooking.id }
+              : entry
+          )
+        );
         console.log('[submitBookingRequest] Booking created successfully in Supabase');
       } catch (err) {
         // Persisted locally as fallback
@@ -1556,6 +1567,14 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         timestampUtc: nowIso,
       };
 
+      if (isAdminUser && !target.id.startsWith('id_')) {
+        const updates: Partial<Booking> = { status: toStatus };
+        if (toStatus === 'approved') updates.amountDueMinor = options?.amountDueMinor;
+        if (toStatus === 'cancelled') updates.cancellationReason = updated.cancellationReason;
+        if (toStatus === 'completed') updates.reviewToken = reviewToken;
+        await SupabaseData.updateBooking(updated.id, updates, true);
+      }
+
       setBookings((prev) => prev.map((b) => (b.id === bookingId ? updated : b)));
       setBookingHistory((prev) => [historyEntry, ...prev]);
 
@@ -1632,16 +1651,6 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
           venueName: updated.venueName,
           reviewUrl,
         });
-      }
-
-      if (isAdminUser) {
-        try {
-          await SupabaseData.updateBooking(updated.id, stripUndefined({ ...updated }) as Partial<Booking>);
-          console.log('[adminTransitionBookingStatus] Successfully updated booking in Supabase:', updated.id);
-        } catch (err) {
-          // Local state remains authoritative in sandbox if doc wasn't initially in Supabase
-          console.error('[adminTransitionBookingStatus] Failed to update booking in Supabase:', err);
-        }
       }
 
       return { booking: updated, payment: createdPayment };

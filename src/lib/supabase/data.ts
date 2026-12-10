@@ -296,23 +296,39 @@ export async function createBooking(booking: Partial<Booking>) {
     console.error('Booking data attempted:', JSON.stringify(dbBooking, null, 2));
     throw error;
   }
-  return fromDatabase<Booking>(data);
+  const persistedBooking = fromDatabase<Booking>(data);
+  if (!persistedBooking) throw new Error('Booking was created without a returned record.');
+  return persistedBooking;
 }
 
 /**
  * Update a booking
  */
-export async function updateBooking(bookingId: string, updates: Partial<Booking>) {
+export async function updateBooking(
+  bookingId: string,
+  updates: Partial<Booking>,
+  requireMatch = false
+) {
   const supabase = createClient();
   
   // Transform camelCase to snake_case for Supabase
   const dbUpdates = toDatabase(updates);
   
-  const { error } = await supabase
+  const query = supabase
     .from('bookings')
     .update(dbUpdates)
     .eq('id', bookingId);
 
+  if (requireMatch) {
+    const { data, error } = await query.select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      throw new Error('Booking was not updated. It may not exist or you may not have permission.');
+    }
+    return;
+  }
+
+  const { error } = await query;
   if (error) throw error;
 }
 

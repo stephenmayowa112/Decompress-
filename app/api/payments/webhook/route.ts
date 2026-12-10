@@ -18,6 +18,14 @@ function isSandboxMode(): boolean {
 function getWebhookSecret(): string | null {
   const configured = process.env.PAYMENT_WEBHOOK_SECRET?.trim();
   if (configured) return configured;
+  
+  // For Paystack live mode, use the Paystack secret key for webhook verification
+  const provider = (process.env.PAYMENT_PROVIDER || 'mock_sandbox').trim().toLowerCase();
+  if (provider === 'paystack') {
+    const paystackSecret = process.env.PAYSTACK_SECRET_KEY?.trim();
+    if (paystackSecret) return paystackSecret;
+  }
+  
   return isSandboxMode() ? EPHEMERAL_SANDBOX_SECRET : null;
 }
 
