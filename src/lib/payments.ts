@@ -40,7 +40,13 @@ export interface PaymentProvider {
  * Get the active payment provider based on environment configuration
  */
 export function getPaymentProvider(): PaymentProvider {
-  const provider = process.env.PAYMENT_PROVIDER || 'mock_sandbox';
+  const provider = (
+    process.env.NEXT_PUBLIC_PAYMENT_PROVIDER ||
+    process.env.PAYMENT_PROVIDER ||
+    'mock_sandbox'
+  )
+    .trim()
+    .toLowerCase();
   
   if (provider === 'paystack') {
     // Import dynamically to avoid loading Paystack in mock mode

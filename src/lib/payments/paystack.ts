@@ -8,7 +8,6 @@ import { generateSecureToken } from '@/src/lib/booking-machine';
 import type { PaymentProvider, CreateCheckoutInput } from '../payments';
 
 export interface PaystackConfig {
-  publicKey: string;
   secretKey: string;
   callbackUrl: string;
 }
@@ -17,17 +16,17 @@ export interface PaystackConfig {
  * Get Paystack configuration from environment variables
  */
 export function getPaystackConfig(): PaystackConfig {
-  const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  const callbackUrl = process.env.APP_URL 
-    ? `${process.env.APP_URL}/api/payments/paystack/callback`
+  const appUrl = process.env.APP_URL?.replace(/\/$/, '');
+  const callbackUrl = appUrl
+    ? `${appUrl}/api/payments/paystack/callback`
     : 'http://localhost:3000/api/payments/paystack/callback';
 
-  if (!publicKey || !secretKey) {
-    throw new Error('Paystack keys not configured. Set NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY and PAYSTACK_SECRET_KEY');
+  if (!secretKey) {
+    throw new Error('Paystack secret key is not configured. Set PAYSTACK_SECRET_KEY.');
   }
 
-  return { publicKey, secretKey, callbackUrl };
+  return { secretKey, callbackUrl };
 }
 
 /**

@@ -13,10 +13,9 @@ import {
 import { useDecompress } from '@/src/context/DecompressContext';
 import { formatCurrencyMinor, formatUtcTimestamp } from '@/src/lib/format';
 import { downloadInvoicePdf } from '@/src/lib/pdf-invoice';
-import { generateSecureToken, generateInvoiceNumber } from '@/src/lib/booking-machine';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
 import * as SupabaseData from '@/src/lib/supabase/data';
-import type { Payment, Booking } from '@/src/types/domain';
+import type { Payment } from '@/src/types/domain';
 
 export default function TokenisedPaymentPage({
   params,
@@ -107,116 +106,33 @@ export default function TokenisedPaymentPage({
   // Determine active payment provider from environment (overrides stored provider field)
   const activeProvider = process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'mock_sandbox';
   const isPaystackMode = activeProvider === 'paystack';
-  const paystackPublicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
-
-  if (isPaystackMode && !paystackPublicKey) {
-    console.error('NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY is not configured');
-  }
 
   const handleGatewayCheckout = async () => {
     setErrorMessage(null);
     setProcessing(true);
     try {
-      // Check if this is a Paystack payment based on environment (not stored provider)
       if (isPaystackMode) {
-        // Use Paystack Popup (Inline) checkout instead of redirect
-        // Load Paystack script dynamically
-        const script = document.createElement('script');
-        script.src = 'https://js.paystack.co/v1/inline.js';
-        script.async = true;
-        document.body.appendChild(script);
-
-        await new Promise((resolve) => {
-          script.onload = resolve;
+        const response = await fetch('/api/payments/paystack/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guestPayToken: token }),
         });
 
-        // @ts-ignore - PaystackPop is loaded from external script
-        const handler = window.PaystackPop.setup({
-          key: paystackPublicKey,
-          email: booking.guestEmail,
-          amount: payment.amountMinor, // Amount in kobo
-          currency: payment.currency,
-          ref: payment.providerReference,
-          metadata: {
-            bookingId: booking.id,
-            bookingReference: booking.reference,
-            guestName: booking.guestName,
-            venueName: booking.venueName,
-            guestPayToken: payment.guestPayToken,
-          },
-          onClose: function() {
-            setProcessing(false);
-            setErrorMessage('Payment cancelled. You can try again when ready.');
-          },
-          callback: async function(response: any) {
-            // Payment successful on Paystack, now verify and confirm booking
-            try {
-              // For Paystack, the payment is already verified by Paystack's servers
-              // We just need to update our records and create the invoice
-              
-              // Reload payment and booking from Supabase to get latest status
-              const updatedPayment = await SupabaseData.getPaymentByToken(token);
-              const updatedBooking = updatedPayment ? await SupabaseData.getBooking(updatedPayment.bookingId) : null;
-              
-              if (!updatedPayment || !updatedBooking) {
-                throw new Error('Payment or booking not found');
-              }
-              
-              // Check if already processed (webhook might have already updated it)
-              if (updatedPayment.status === 'succeeded' && updatedBooking.status === 'confirmed') {
-                // Already confirmed by webhook
-                window.location.reload();
-                return;
-              }
-              
-              // Update payment and booking status
-              await SupabaseData.updatePayment(updatedPayment.id, {
-                status: 'succeeded',
-              });
-              
-              await SupabaseData.updateBooking(updatedBooking.id, {
-                status: 'confirmed',
-              });
-              
-              // Create invoice
-              const nowIso = new Date().toISOString();
-              const invoice = {
-                bookingId: updatedBooking.id,
-                bookingReference: updatedBooking.reference,
-                invoiceNumber: generateInvoiceNumber(),
-                venueName: updatedBooking.venueName,
-                eventDate: updatedBooking.date,
-                customerName: updatedBooking.guestName,
-                customerEmail: updatedBooking.guestEmail,
-                lineItems: [
-                  {
-                    description: `${updatedBooking.venueName} — ${updatedBooking.occasion} (${updatedBooking.guestCount} guests)`,
-                    amountMinor: updatedPayment.amountMinor,
-                  },
-                ],
-                discountOrFeeMinor: 0,
-                amountPaidMinor: updatedPayment.amountMinor,
-                currency: updatedPayment.currency,
-                status: 'paid' as const,
-                userId: updatedBooking.userId || null,
-                issuedAtUtc: nowIso,
-              };
-              
-              await SupabaseData.createInvoice(invoice);
-              
-              // Reload the page to show success
-              window.location.reload();
-            } catch (err) {
-              setErrorMessage(
-                err instanceof Error ? err.message : 'Payment verification failed. Please contact support with reference: ' + response.reference
-              );
-            } finally {
-              setProcessing(false);
-            }
-          },
-        });
+        let result: { checkoutUrl?: string; error?: string };
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error(`Payment server returned an invalid response (HTTP ${response.status}).`);
+        }
 
-        handler.openIframe();
+        if (!response.ok) {
+          throw new Error(result.error || `Paystack initialization failed (HTTP ${response.status}).`);
+        }
+        if (!result.checkoutUrl) {
+          throw new Error('Paystack did not return a checkout URL.');
+        }
+
+        window.location.assign(result.checkoutUrl);
         return;
       }
 
@@ -380,7 +296,7 @@ export default function TokenisedPaymentPage({
                       </h2>
                       <p className="text-xs text-brand-navy/75 leading-relaxed">
                         {isPaystackMode
-                          ? 'Secure payment processing via Paystack. A payment popup will open for you to complete your payment.'
+                          ? 'Secure payment processing via Paystack. You will be redirected to complete your payment.'
                           : 'Processes payment via our provider-agnostic adapter with server-side HMAC-SHA256 webhook signature verification and idempotency protection.'}
                       </p>
                     </div>
@@ -396,7 +312,7 @@ export default function TokenisedPaymentPage({
                   className="w-full sm:w-auto"
                 >
                   {processing
-                    ? (isPaystackMode ? 'Loading Paystack...' : 'Verifying Payment Webhook...')
+                    ? (isPaystackMode ? 'Redirecting to Paystack...' : 'Verifying Payment Webhook...')
                     : `Pay ${formatCurrencyMinor(payment.amountMinor, payment.currency)} Now`}
                 </BrandButton>
               </div>
