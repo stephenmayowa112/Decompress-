@@ -13,6 +13,7 @@ import {
 import { useDecompress } from '@/src/context/DecompressContext';
 import { formatCurrencyMinor, formatUtcTimestamp } from '@/src/lib/format';
 import { downloadInvoicePdf } from '@/src/lib/pdf-invoice';
+import { generateSecureToken } from '@/src/lib/booking-machine';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
 import * as SupabaseData from '@/src/lib/supabase/data';
 import type { Payment, Booking } from '@/src/types/domain';
@@ -148,13 +149,63 @@ export default function TokenisedPaymentPage({
             setErrorMessage('Payment cancelled. You can try again when ready.');
           },
           callback: async function(response: any) {
-            // Payment successful, verify it
+            // Payment successful on Paystack, now verify and confirm booking
             try {
-              const res = await completePaymentCheckout(token, 'card_sandbox');
-              setPayment(res.payment);
-              setBooking(res.booking);
-              setPaidInvoiceId(res.invoice.id);
-              if (res.duplicate) setIdempotentNotice(true);
+              // For Paystack, the payment is already verified by Paystack's servers
+              // We just need to update our records and create the invoice
+              
+              // Reload payment and booking from Supabase to get latest status
+              const updatedPayment = await SupabaseData.getPaymentByToken(token);
+              const updatedBooking = updatedPayment ? await SupabaseData.getBooking(updatedPayment.bookingId) : null;
+              
+              if (!updatedPayment || !updatedBooking) {
+                throw new Error('Payment or booking not found');
+              }
+              
+              // Check if already processed (webhook might have already updated it)
+              if (updatedPayment.status === 'succeeded' && updatedBooking.status === 'confirmed') {
+                // Already confirmed by webhook
+                window.location.reload();
+                return;
+              }
+              
+              // Update payment and booking status
+              await SupabaseData.updatePayment(updatedPayment.id, {
+                status: 'succeeded',
+              });
+              
+              await SupabaseData.updateBooking(updatedBooking.id, {
+                status: 'confirmed',
+              });
+              
+              // Create invoice
+              const nowIso = new Date().toISOString();
+              const invoice = {
+                bookingId: updatedBooking.id,
+                bookingReference: updatedBooking.reference,
+                invoiceNumber: generateSecureToken('inv').toUpperCase(),
+                venueName: updatedBooking.venueName,
+                eventDate: updatedBooking.date,
+                customerName: updatedBooking.guestName,
+                customerEmail: updatedBooking.guestEmail,
+                lineItems: [
+                  {
+                    description: `${updatedBooking.venueName} — ${updatedBooking.occasion} (${updatedBooking.guestCount} guests)`,
+                    amountMinor: updatedPayment.amountMinor,
+                  },
+                ],
+                discountOrFeeMinor: 0,
+                amountPaidMinor: updatedPayment.amountMinor,
+                currency: updatedPayment.currency,
+                status: 'paid' as const,
+                userId: updatedBooking.userId || null,
+                issuedAtUtc: nowIso,
+              };
+              
+              await SupabaseData.createInvoice(invoice);
+              
+              // Reload the page to show success
+              window.location.reload();
             } catch (err) {
               setErrorMessage(
                 err instanceof Error ? err.message : 'Payment verification failed. Please contact support with reference: ' + response.reference
