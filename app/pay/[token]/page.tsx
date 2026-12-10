@@ -148,71 +148,72 @@ export default function TokenisedPaymentPage({
             setProcessing(false);
             setErrorMessage('Payment cancelled. You can try again when ready.');
           },
-          callback: async function(response: any) {
+          callback: function(response: any) {
             // Payment successful on Paystack, now verify and confirm booking
-            try {
-              // For Paystack, the payment is already verified by Paystack's servers
-              // We just need to update our records and create the invoice
-              
-              // Reload payment and booking from Supabase to get latest status
-              const updatedPayment = await SupabaseData.getPaymentByToken(token);
-              const updatedBooking = updatedPayment ? await SupabaseData.getBooking(updatedPayment.bookingId) : null;
-              
-              if (!updatedPayment || !updatedBooking) {
-                throw new Error('Payment or booking not found');
-              }
-              
-              // Check if already processed (webhook might have already updated it)
-              if (updatedPayment.status === 'succeeded' && updatedBooking.status === 'confirmed') {
-                // Already confirmed by webhook
+            // Note: This must be a regular function, not async (Paystack requirement)
+            
+            // Handle async operations inside
+            (async () => {
+              try {
+                // Reload payment and booking from Supabase to get latest status
+                const updatedPayment = await SupabaseData.getPaymentByToken(token);
+                const updatedBooking = updatedPayment ? await SupabaseData.getBooking(updatedPayment.bookingId) : null;
+                
+                if (!updatedPayment || !updatedBooking) {
+                  throw new Error('Payment or booking not found');
+                }
+                
+                // Check if already processed (webhook might have already updated it)
+                if (updatedPayment.status === 'succeeded' && updatedBooking.status === 'confirmed') {
+                  // Already confirmed by webhook
+                  window.location.reload();
+                  return;
+                }
+                
+                // Update payment and booking status
+                await SupabaseData.updatePayment(updatedPayment.id, {
+                  status: 'succeeded',
+                });
+                
+                await SupabaseData.updateBooking(updatedBooking.id, {
+                  status: 'confirmed',
+                });
+                
+                // Create invoice
+                const nowIso = new Date().toISOString();
+                const invoice = {
+                  bookingId: updatedBooking.id,
+                  bookingReference: updatedBooking.reference,
+                  invoiceNumber: generateInvoiceNumber(),
+                  venueName: updatedBooking.venueName,
+                  eventDate: updatedBooking.date,
+                  customerName: updatedBooking.guestName,
+                  customerEmail: updatedBooking.guestEmail,
+                  lineItems: [
+                    {
+                      description: `${updatedBooking.venueName} — ${updatedBooking.occasion} (${updatedBooking.guestCount} guests)`,
+                      amountMinor: updatedPayment.amountMinor,
+                    },
+                  ],
+                  discountOrFeeMinor: 0,
+                  amountPaidMinor: updatedPayment.amountMinor,
+                  currency: updatedPayment.currency,
+                  status: 'paid' as const,
+                  userId: updatedBooking.userId || null,
+                  issuedAtUtc: nowIso,
+                };
+                
+                await SupabaseData.createInvoice(invoice);
+                
+                // Reload the page to show success
                 window.location.reload();
-                return;
+              } catch (err) {
+                setErrorMessage(
+                  err instanceof Error ? err.message : 'Payment verification failed. Please contact support with reference: ' + response.reference
+                );
+                setProcessing(false);
               }
-              
-              // Update payment and booking status
-              await SupabaseData.updatePayment(updatedPayment.id, {
-                status: 'succeeded',
-              });
-              
-              await SupabaseData.updateBooking(updatedBooking.id, {
-                status: 'confirmed',
-              });
-              
-              // Create invoice
-              const nowIso = new Date().toISOString();
-              const invoice = {
-                bookingId: updatedBooking.id,
-                bookingReference: updatedBooking.reference,
-                invoiceNumber: generateInvoiceNumber(),
-                venueName: updatedBooking.venueName,
-                eventDate: updatedBooking.date,
-                customerName: updatedBooking.guestName,
-                customerEmail: updatedBooking.guestEmail,
-                lineItems: [
-                  {
-                    description: `${updatedBooking.venueName} — ${updatedBooking.occasion} (${updatedBooking.guestCount} guests)`,
-                    amountMinor: updatedPayment.amountMinor,
-                  },
-                ],
-                discountOrFeeMinor: 0,
-                amountPaidMinor: updatedPayment.amountMinor,
-                currency: updatedPayment.currency,
-                status: 'paid' as const,
-                userId: updatedBooking.userId || null,
-                issuedAtUtc: nowIso,
-              };
-              
-              await SupabaseData.createInvoice(invoice);
-              
-              // Reload the page to show success
-              window.location.reload();
-            } catch (err) {
-              setErrorMessage(
-                err instanceof Error ? err.message : 'Payment verification failed. Please contact support with reference: ' + response.reference
-              );
-            } finally {
-              setProcessing(false);
-            }
+            })();
           },
         });
 
