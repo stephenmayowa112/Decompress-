@@ -106,6 +106,11 @@ export default function TokenisedPaymentPage({
   // Determine active payment provider from environment (overrides stored provider field)
   const activeProvider = process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'mock_sandbox';
   const isPaystackMode = activeProvider === 'paystack';
+  const paystackPublicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
+
+  if (isPaystackMode && !paystackPublicKey) {
+    console.error('NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY is not configured');
+  }
 
   const handleGatewayCheckout = async () => {
     setErrorMessage(null);
@@ -113,22 +118,54 @@ export default function TokenisedPaymentPage({
     try {
       // Check if this is a Paystack payment based on environment (not stored provider)
       if (isPaystackMode) {
-        // Initialize Paystack transaction and redirect
-        const response = await fetch('/api/payments/paystack/initialize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ guestPayToken: token }),
+        // Use Paystack Popup (Inline) checkout instead of redirect
+        // Load Paystack script dynamically
+        const script = document.createElement('script');
+        script.src = 'https://js.paystack.co/v1/inline.js';
+        script.async = true;
+        document.body.appendChild(script);
+
+        await new Promise((resolve) => {
+          script.onload = resolve;
         });
 
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || 'Failed to initialize Paystack payment');
-        }
+        // @ts-ignore - PaystackPop is loaded from external script
+        const handler = window.PaystackPop.setup({
+          key: paystackPublicKey,
+          email: booking.guestEmail,
+          amount: payment.amountMinor, // Amount in kobo
+          currency: payment.currency,
+          ref: payment.providerReference,
+          metadata: {
+            bookingId: booking.id,
+            bookingReference: booking.reference,
+            guestName: booking.guestName,
+            venueName: booking.venueName,
+            guestPayToken: payment.guestPayToken,
+          },
+          onClose: function() {
+            setProcessing(false);
+            setErrorMessage('Payment cancelled. You can try again when ready.');
+          },
+          callback: async function(response: any) {
+            // Payment successful, verify it
+            try {
+              const res = await completePaymentCheckout(token, 'card_sandbox');
+              setPayment(res.payment);
+              setBooking(res.booking);
+              setPaidInvoiceId(res.invoice.id);
+              if (res.duplicate) setIdempotentNotice(true);
+            } catch (err) {
+              setErrorMessage(
+                err instanceof Error ? err.message : 'Payment verification failed. Please contact support with reference: ' + response.reference
+              );
+            } finally {
+              setProcessing(false);
+            }
+          },
+        });
 
-        const data = await response.json();
-        
-        // Redirect to Paystack checkout
-        window.location.href = data.checkoutUrl;
+        handler.openIframe();
         return;
       }
 
@@ -292,7 +329,7 @@ export default function TokenisedPaymentPage({
                       </h2>
                       <p className="text-xs text-brand-navy/75 leading-relaxed">
                         {isPaystackMode
-                          ? 'Secure payment processing via Paystack. You will be redirected to complete your payment.'
+                          ? 'Secure payment processing via Paystack. A payment popup will open for you to complete your payment.'
                           : 'Processes payment via our provider-agnostic adapter with server-side HMAC-SHA256 webhook signature verification and idempotency protection.'}
                       </p>
                     </div>
@@ -308,7 +345,7 @@ export default function TokenisedPaymentPage({
                   className="w-full sm:w-auto"
                 >
                   {processing
-                    ? (isPaystackMode ? 'Redirecting to Paystack...' : 'Verifying Payment Webhook...')
+                    ? (isPaystackMode ? 'Loading Paystack...' : 'Verifying Payment Webhook...')
                     : `Pay ${formatCurrencyMinor(payment.amountMinor, payment.currency)} Now`}
                 </BrandButton>
               </div>

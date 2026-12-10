@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPaystackTransaction } from '@/src/lib/payments/paystack';
-import * as SupabaseData from '@/src/lib/supabase/data';
+import {
+  createPaystackInvoice,
+  getPaystackBooking,
+  getPaystackPaymentByReference,
+  updatePaystackBookingStatus,
+  updatePaystackPaymentStatus,
+} from '@/src/lib/payments/paystack-server-data';
 import { generateInvoiceNumber, generateSecureToken } from '@/src/lib/booking-machine';
 import type { Invoice, BookingStatusHistory } from '@/src/types/domain';
 
@@ -28,9 +34,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Find payment by provider reference
-    const payments = await SupabaseData.getPayments();
-    const payment = payments.find(p => p.providerReference === reference);
+    const payment = await getPaystackPaymentByReference(reference);
 
     if (!payment) {
       return NextResponse.redirect(
@@ -38,8 +42,17 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if already processed (idempotency)
-    const booking = await SupabaseData.getBooking(payment.bookingId);
+    if (
+      verification.reference !== payment.providerReference ||
+      verification.amount !== payment.amountMinor ||
+      verification.currency.toUpperCase() !== payment.currency.toUpperCase()
+    ) {
+      return NextResponse.redirect(
+        new URL(`/payment-error?reason=payment_mismatch&ref=${reference}`, request.url)
+      );
+    }
+
+    const booking = await getPaystackBooking(payment.bookingId);
     
     if (!booking) {
       return NextResponse.redirect(
@@ -54,15 +67,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Update payment status
-    await SupabaseData.updatePayment(payment.id, {
-      status: 'succeeded',
-    });
+    if (payment.status !== 'pending' || booking.status !== 'approved') {
+      return NextResponse.redirect(
+        new URL(`/payment-error?reason=booking_not_payable&ref=${reference}`, request.url)
+      );
+    }
 
-    // Update booking status to confirmed
-    await SupabaseData.updateBooking(booking.id, {
-      status: 'confirmed',
-    });
+    await updatePaystackPaymentStatus(payment.id, 'succeeded');
+    await updatePaystackBookingStatus(booking.id, 'confirmed');
 
     // Create invoice
     const nowIso = new Date().toISOString();
@@ -89,7 +101,7 @@ export async function GET(request: NextRequest) {
       issuedAtUtc: nowIso,
     };
 
-    await SupabaseData.createInvoice(invoice);
+    await createPaystackInvoice(invoice);
 
     // Create booking history entry
     const historyEntry: BookingStatusHistory = {

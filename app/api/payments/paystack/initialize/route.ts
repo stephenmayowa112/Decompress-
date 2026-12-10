@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import * as SupabaseData from '@/src/lib/supabase/data';
 import { paystackProvider } from '@/src/lib/payments/paystack';
+import {
+  getPaystackBooking,
+  getPaystackPaymentByToken,
+} from '@/src/lib/payments/paystack-server-data';
 
 /**
  * Initialize Paystack payment
@@ -20,7 +23,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Load payment from database
-    const payment = await SupabaseData.getPaymentByToken(guestPayToken);
+    const payment = await getPaystackPaymentByToken(guestPayToken);
     
     if (!payment) {
       return NextResponse.json(
@@ -37,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Load booking to get guest email
-    const booking = await SupabaseData.getBooking(payment.bookingId);
+    const booking = await getPaystackBooking(payment.bookingId);
     
     if (!booking) {
       return NextResponse.json(
