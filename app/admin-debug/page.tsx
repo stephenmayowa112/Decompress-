@@ -1,19 +1,14 @@
 'use client';
 
 import { useDecompress } from '@/src/context/DecompressContext';
+import { SUPER_ADMIN_EMAILS } from '@/src/lib/constants';
 
 export default function AdminDebugPage() {
   const { currentUser, isAdminUser } = useDecompress();
 
-  const SUPER_ADMIN_EMAILS = [
-    'stephenmayowa112@gmail.com',
-    'onwukavivian9@gmail.com',
-    'decompresshub@gmail.com',
-  ];
-
   const userEmail = currentUser?.email || '';
   const normalizedEmail = userEmail.trim().toLowerCase();
-  const isInAdminList = SUPER_ADMIN_EMAILS.includes(normalizedEmail);
+  const isInAdminList = SUPER_ADMIN_EMAILS.has(normalizedEmail);
   const isVerified = Boolean(currentUser?.email_confirmed_at || currentUser?.confirmed_at);
 
   return (
@@ -67,7 +62,7 @@ export default function AdminDebugPage() {
       <div className="bg-blue-50 rounded-2xl p-6 border border-blue-200 space-y-3">
         <h3 className="text-lg font-semibold text-blue-900">Admin Email List</h3>
         <ul className="space-y-1 text-sm">
-          {SUPER_ADMIN_EMAILS.map((email) => (
+          {[...SUPER_ADMIN_EMAILS].map((email) => (
             <li key={email} className="flex items-center gap-2">
               <span className={normalizedEmail === email ? 'text-green-600 font-bold' : 'text-gray-600'}>
                 {normalizedEmail === email ? '→' : '•'}

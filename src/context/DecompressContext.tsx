@@ -57,6 +57,7 @@ import {
   SEED_VENUES,
 } from '@/src/lib/seed-data';
 import { sanitizeProfileFields } from '@/src/lib/auth-helpers';
+import { SUPER_ADMIN_EMAILS } from '@/src/lib/constants';
 import { generateBookingReference } from '@/src/lib/format';
 import {
   canTransitionBookingStatus,
@@ -402,12 +403,6 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
   const [linkedGuestBookingsCount, setLinkedGuestBookingsCount] = useState(0);
   const [isSeedingDatabase, setIsSeedingDatabase] = useState(false);
   const [databaseSeedStatus, setDatabaseSeedStatus] = useState<string | null>(null);
-
-  const SUPER_ADMIN_EMAILS = new Set([
-    'stephenmayowa112@gmail.com',
-    'onwukavivian9@gmail.com',
-    'decompresshub@gmail.com',
-  ]);
 
   // SUPABASE AUTH: Admin check - email in list is sufficient
   // Note: Email verification requirement removed for development
