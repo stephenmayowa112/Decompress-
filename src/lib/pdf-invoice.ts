@@ -88,9 +88,9 @@ export function generateInvoicePdfBytes(
   });
 
   const streamOps: string[] = [
-    // Deep Navy header bar accent line
+    // Deep Navy header bar accent line (below all header text)
     '0.071 0.231 0.376 rg',
-    '54 714 504 2 re f',
+    '54 684 504 2 re f',
     '0.075 0.651 0.639 rg',
     '54 556 504 1 re f',
     '0.071 0.231 0.376 rg',
