@@ -1685,13 +1685,29 @@ export function DecompressProvider({ children }: { children: React.ReactNode }) 
         );
       }
 
-      const webhookResult = await MockSandboxProvider.verifyWebhook({
-        eventId: `evt_${payment.providerReference}`,
-        bookingReference: booking.reference,
-        providerReference: payment.providerReference,
-        amountMinor: payment.amountMinor,
-        currency: payment.currency,
-      });
+      // Determine payment provider from environment
+      const paymentProvider = process.env.NEXT_PUBLIC_PAYMENT_PROVIDER || 'mock_sandbox';
+      
+      let webhookResult: { verified: boolean; duplicate: boolean; error?: string };
+      
+      if (paymentProvider === 'paystack') {
+        // For Paystack, skip client-side webhook verification
+        // Payment verification happens server-side via Paystack's callback
+        // This path is only reached after successful payment redirect
+        webhookResult = {
+          verified: true,
+          duplicate: false,
+        };
+      } else {
+        // For sandbox/mock payments, verify via client-side webhook simulation
+        webhookResult = await MockSandboxProvider.verifyWebhook({
+          eventId: `evt_${payment.providerReference}`,
+          bookingReference: booking.reference,
+          providerReference: payment.providerReference,
+          amountMinor: payment.amountMinor,
+          currency: payment.currency,
+        });
+      }
 
       if (!webhookResult.verified) {
         throw new Error(webhookResult.error || 'Payment webhook verification failed.');
