@@ -13,7 +13,7 @@ import {
 import { useDecompress } from '@/src/context/DecompressContext';
 import { formatCurrencyMinor, formatUtcTimestamp } from '@/src/lib/format';
 import { downloadInvoicePdf } from '@/src/lib/pdf-invoice';
-import { generateSecureToken } from '@/src/lib/booking-machine';
+import { generateSecureToken, generateInvoiceNumber } from '@/src/lib/booking-machine';
 import { BrandButton, BrandLinkButton } from '@/src/components/ui/Button';
 import * as SupabaseData from '@/src/lib/supabase/data';
 import type { Payment, Booking } from '@/src/types/domain';
@@ -183,7 +183,7 @@ export default function TokenisedPaymentPage({
               const invoice = {
                 bookingId: updatedBooking.id,
                 bookingReference: updatedBooking.reference,
-                invoiceNumber: generateSecureToken('inv').toUpperCase(),
+                invoiceNumber: generateInvoiceNumber(),
                 venueName: updatedBooking.venueName,
                 eventDate: updatedBooking.date,
                 customerName: updatedBooking.guestName,
