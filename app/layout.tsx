@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+// Temporarily disable custom font due to build error - fallback to system fonts
+// import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { DecompressProvider } from '@/src/context/DecompressContext';
 import { ErrorBoundary } from '@/src/components/ui/ErrorBoundary';
@@ -7,12 +8,13 @@ import { Header } from '@/src/components/layout/Header';
 import { Footer } from '@/src/components/layout/Footer';
 import { WhatsAppFloat } from '@/src/components/ui/WhatsAppFloat';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jakarta',
-  display: 'swap',
-});
+// const plusJakartaSans = Plus_Jakarta_Sans({
+//   subsets: ['latin'],
+//   weight: ['400', '500', '600', '700'],
+//   variable: '--font-jakarta',
+//   display: 'swap',
+//   preload: true,
+// });
 
 const PRODUCTION_APP_URL = (process.env.APP_URL || 'https://www.decompresshub.com').replace(/\/$/, '');
 
@@ -52,10 +54,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={plusJakartaSans.variable}>
+    <html lang="en">
       <body
         suppressHydrationWarning
-        className="min-h-screen flex flex-col bg-surface text-brand-navy overflow-x-clip"
+        className="min-h-screen flex flex-col bg-surface text-brand-navy overflow-x-clip font-sans"
       >
         <ErrorBoundary>
           <DecompressProvider>
