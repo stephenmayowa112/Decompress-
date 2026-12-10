@@ -5,6 +5,8 @@ import { paystackProvider } from '@/src/lib/payments/paystack';
 /**
  * Initialize Paystack payment
  * POST /api/payments/paystack/initialize
+ * 
+ * This route creates a Paystack checkout session and returns the redirect URL.
  */
 export async function POST(request: NextRequest) {
   try {
